@@ -1,0 +1,58 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 100
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    arm_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+arm_controller:
+  ros__parameters:
+    joints:
+      - shoulder_pitch
+      - shoulder_roll
+      - upper_arm_yaw
+      - elbow
+      - wrist_yaw
+      - wrist_pitch
+      - wrist_roll
+    command_interfaces:
+      - position
+    state_interfaces:
+      - position
+    state_publish_rate: 50.0
+    action_monitor_rate: 50.0
+    allow_partial_joints_goal: false
+    allow_nonzero_velocity_at_trajectory_end: false
+
+    # Every new trajectory starts from measured state. This prevents a lagging
+    # real motor from accumulating error from the previous desired command.
+    interpolate_from_desired_state: false
+    open_loop_control: false
+
+    constraints:
+      stopped_velocity_tolerance: 0.05
+      goal_time: 8.0
+      shoulder_pitch:
+        trajectory: 0.20
+        goal: 0.10
+      shoulder_roll:
+        trajectory: 0.05
+        goal: 0.03
+      upper_arm_yaw:
+        trajectory: 0.05
+        goal: 0.03
+      elbow:
+        trajectory: 0.05
+        goal: 0.03
+      wrist_yaw:
+        trajectory: 0.05
+        goal: 0.03
+      wrist_pitch:
+        trajectory: 0.05
+        goal: 0.03
+      wrist_roll:
+        trajectory: 0.05
+        goal: 0.03

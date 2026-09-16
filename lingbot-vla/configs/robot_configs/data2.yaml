@@ -1,0 +1,52 @@
+# data_2 自采台架 — 右臂 7 维 + 四自由度手 4 维 = 11 维
+# 与 data/processed/data2_right_arm_hand 配套
+# 相机: 1920x1080 拼接画面裁剪后的 top / left / right
+
+states:
+  - observation.state.arm.position:
+      origin_keys:
+        - observation.state:
+            start: 0
+            end: 6
+
+  - observation.state.effector.position:
+      origin_keys:
+        - observation.state:
+            start: 6
+            end: 7
+
+  - observation.state.hand.position:
+      origin_keys:
+        - observation.state:
+            start: 7
+            end: 11
+
+actions:
+  - action.arm.position:
+      origin_keys:
+        - action:
+            start: 0
+            end: 6
+      subtract_state: True
+
+  - action.effector.position:
+      origin_keys:
+        - action:
+            start: 6
+            end: 7
+      subtract_state: False
+
+  - action.hand.position:
+      origin_keys:
+        - action:
+            start: 7
+            end: 11
+      subtract_state: True
+
+images:
+  - observation.images.camera_top:
+      origin_keys: observation.images.top
+  - observation.images.camera_wrist_left:
+      origin_keys: observation.images.left
+  - observation.images.camera_wrist_right:
+      origin_keys: observation.images.right

@@ -1,0 +1,90 @@
+# ROS sends positions in protocol_index order. STM32 currently exposes only slot 0.
+active_joint_count: 1
+
+motor_mapping:
+  - protocol_index: 0
+    joint: shoulder_pitch
+    state: active
+    can_bus: 1
+    can_id: 0x01
+    master_id: 0x11
+    model: DM-J4310P-2EC
+    mode: MIT
+  - protocol_index: 1
+    joint: shoulder_roll
+    state: reserved
+    can_bus: 1
+    can_id: 0x02
+    master_id: 0x12
+  - protocol_index: 2
+    joint: upper_arm_yaw
+    state: reserved
+    can_bus: 1
+    can_id: 0x03
+    master_id: 0x13
+  - protocol_index: 3
+    joint: elbow
+    state: reserved
+    can_bus: 1
+    can_id: 0x04
+    master_id: 0x14
+  - protocol_index: 4
+    joint: wrist_yaw
+    state: reserved
+    can_bus: 1
+    can_id: 0x05
+    master_id: 0x15
+  - protocol_index: 5
+    joint: wrist_pitch
+    state: reserved
+    can_bus: 1
+    can_id: 0x06
+    master_id: 0x16
+  - protocol_index: 6
+    joint: wrist_roll
+    state: reserved
+    can_bus: 1
+    can_id: 0x07
+    master_id: 0x17
+  - protocol_index: 7
+    joint: left_shoulder_pitch
+    state: reserved
+    can_bus: 2
+    can_id: 0x01
+    master_id: 0x11
+  - protocol_index: 8
+    joint: left_shoulder_roll
+    state: reserved
+    can_bus: 2
+    can_id: 0x02
+    master_id: 0x12
+  - protocol_index: 9
+    joint: left_upper_arm_yaw
+    state: reserved
+    can_bus: 2
+    can_id: 0x03
+    master_id: 0x13
+  - protocol_index: 10
+    joint: left_elbow
+    state: reserved
+    can_bus: 2
+    can_id: 0x04
+    master_id: 0x14
+  - protocol_index: 11
+    joint: left_wrist_yaw
+    state: reserved
+    can_bus: 2
+    can_id: 0x05
+    master_id: 0x15
+  - protocol_index: 12
+    joint: left_wrist_pitch
+    state: reserved
+    can_bus: 2
+    can_id: 0x06
+    master_id: 0x16
+  - protocol_index: 13
+    joint: left_wrist_roll
+    state: reserved
+    can_bus: 2
+    can_id: 0x07
+    master_id: 0x17

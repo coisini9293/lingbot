@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="armrobot">
+  <xacro:arg name="serial_port" default="/dev/ttyUSB0"/>
+  <xacro:arg
+    name="initial_positions_file"
+    default="$(find armrobot_esp32_moveit_config)/config/initial_positions.yaml"/>
+
+  <xacro:include filename="$(find armrobot_esp32_description)/urdf/armrobot.urdf.xacro"/>
+  <xacro:include filename="armrobot.esp32.ros2_control.xacro"/>
+
+  <xacro:armrobot_esp32_ros2_control
+    name="ArmRobot"
+    serial_port="$(arg serial_port)"
+    initial_positions_file="$(arg initial_positions_file)"/>
+</robot>

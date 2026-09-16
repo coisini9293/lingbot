@@ -1,0 +1,65 @@
+# 复制为 config.yaml 后修改
+#
+# AutoDL 截图示例（6006 映射）:
+#   https://u687639-g1l8-bae333a9.westd.seetacloud.com:8443
+# WebSocket 请写成 wss:// 开头（把 https 换成 wss）
+
+server:
+  # 推荐：直接填 AutoDL 映射后的完整 WebSocket 地址
+  url: "wss://u687639-g1l8-bae333a9.westd.seetacloud.com:8443"
+  # 若不用 url，可改用 host+port（本机直连示例）:
+  # host: "127.0.0.1"
+  # port: 6006
+  # use_ssl: false
+  robo_name: "data2"
+
+serial:
+  arm_port: "COM3"           # Linux 例: /dev/ttyUSB0
+  hand_port: "COM4"          # Linux 例: /dev/ttyUSB1
+  baudrate: 115200
+  dry_run: false             # 联调必须 false；无硬件才改 true（只打印、臂不动）
+
+camera:
+  # 网页端用浏览器摄像头；终端 chat_control 用 OpenCV
+  mode: "stitched"           # stitched | separate
+  device_id: 0
+  top_ratio: 0.5             # 上区高度比例（可被网页拖拽覆盖）
+  mid_x: 0.5                 # 下区左右分界（可被网页拖拽覆盖）
+  # separate 模式:
+  # top_id: 0
+  # left_id: 1
+  # right_id: 2
+  width: 1920
+  height: 1080
+
+control:
+  hz: 20
+  use_length: 16
+  task_prefix: "完成任务："
+  task: "完成任务：free_motion"   # 终端空回车时的默认任务
+  force_task: "完成任务：free_motion"  # 任意输入都固定成训练标签再发给模型
+  state_source: "auto"               # auto=优先串口STATE?否则跟踪目标; serial|tracked|zero
+  max_rounds: 30                 # 闭环最多推理轮数（每轮：拍图→推理→执行一小段）
+  max_task_sec: 180              # 单任务最长秒数，超时自动结束
+
+web:
+  host: "127.0.0.1"
+  port: 8787
+
+# 实机/联调中间结果：终端输出、模型输入输出、串口 TX 等
+logging:
+  enabled: true
+  root: "runs"            # 相对 local_client/；每次启动新建 runs/<时间戳>/
+  save_images: true       # 每步保存 top/left/right 观测图
+  tee_console: true       # 终端与 logging 同步写入 console.log
+
+calibration:
+  # 来自 data_2 arm/palm metadata；先用示例，建议换成你的标定
+  arm_baseline_adc: [1972, 1887, 31, 844, 2996, 2097, 2291, 2093, 1936, 779, 685, 2033, 3132, 1930]
+  arm_reversed: [3, 4, 12, 13]   # P3,P4,P12,P13
+  arm_adc_per_turn: 4096
+  hand_baseline_adc: [2186, 1801, 2049, 2006]
+  hand_baseline_servo: [2000, 2000, 2000, 2000]
+  hand_reversed: [3]            # POT4
+  hand_full_scale_rad: 4.1887902047863905
+  hand_adc_per_turn: 4096

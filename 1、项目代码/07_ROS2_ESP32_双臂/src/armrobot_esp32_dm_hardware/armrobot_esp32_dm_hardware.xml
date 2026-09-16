@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<library path="armrobot_esp32_dm_hardware">
+  <class
+    name="armrobot_esp32_dm_hardware/DmSerialSystem"
+    type="armrobot_esp32_dm_hardware::DmSerialSystem"
+    base_class_type="hardware_interface::SystemInterface">
+    <description>
+      Dual-ESP32 Bluetooth serial ros2_control interface for STM32 DAMIAO MIT motor control.
+    </description>
+  </class>
+</library>

@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lingbot 控制台</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #1a222c;
+      --line: #2c3a48;
+      --text: #e8eef4;
+      --muted: #8fa3b5;
+      --accent: #3d9cf0;
+      --danger: #e05555;
+      --ok: #3cb371;
+      --top: rgba(61, 156, 240, 0.28);
+      --left: rgba(60, 179, 113, 0.28);
+      --right: rgba(240, 173, 78, 0.28);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(1200px 600px at 20% -10%, #1c2a3a, var(--bg));
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header h1 { margin: 0; font-size: 1.15rem; font-weight: 600; }
+    .status {
+      display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+      font-size: 0.85rem; color: var(--muted);
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #666; display: inline-block;
+    }
+    .dot.on { background: var(--ok); }
+    .dot.warn { background: #f0ad4e; }
+    .dot.off { background: var(--danger); }
+    main {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 16px;
+      padding: 16px 24px 24px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+    .hint { color: var(--muted); font-size: 0.8rem; margin: 0 0 12px; line-height: 1.45; }
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      background: #000;
+      border-radius: 8px;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+    }
+    #video, #overlay {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+    }
+    #video { object-fit: contain; background: #000; }
+    #overlay { pointer-events: none; }
+    .handles {
+      position: absolute; inset: 0; z-index: 2;
+    }
+    .handle-h, .handle-v {
+      position: absolute;
+      background: rgba(255,255,255,0.75);
+      z-index: 3;
+      cursor: ns-resize;
+    }
+    .handle-h {
+      left: 0; right: 0; height: 4px; transform: translateY(-2px);
+      cursor: ns-resize;
+    }
+    .handle-v {
+      top: var(--top-ratio, 50%); bottom: 0; width: 4px;
+      transform: translateX(-2px);
+      cursor: ew-resize;
+    }
+    .labels span {
+      position: absolute; z-index: 4; font-size: 12px; font-weight: 600;
+      padding: 2px 8px; border-radius: 4px; color: #fff;
+      pointer-events: none;
+    }
+    .labels .l-top { left: 8px; top: 8px; background: rgba(61,156,240,0.85); }
+    .labels .l-left { left: 8px; bottom: 8px; background: rgba(60,179,113,0.85); }
+    .labels .l-right { right: 8px; bottom: 8px; background: rgba(240,173,78,0.85); }
+    .row {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center;
+    }
+    button, .btn {
+      border: 0; border-radius: 8px; padding: 8px 14px;
+      background: var(--accent); color: #fff; font-weight: 600;
+      cursor: pointer; font-size: 0.9rem;
+    }
+    button.secondary { background: #2c3a48; }
+    button.danger { background: var(--danger); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    input[type="text"], input[type="number"] {
+      background: #10161d; border: 1px solid var(--line); color: var(--text);
+      border-radius: 8px; padding: 8px 10px; font-size: 0.9rem;
+    }
+    .chat {
+      display: flex; flex-direction: column; height: min(70vh, 640px);
+    }
+    #log {
+      flex: 1; overflow: auto; background: #10161d;
+      border: 1px solid var(--line); border-radius: 8px;
+      padding: 10px; font-size: 0.85rem; line-height: 1.5;
+    }
+    .msg { margin: 0 0 8px; }
+    .msg.user { color: #9fd0ff; }
+    .msg.sys { color: var(--muted); }
+    .msg.ok { color: var(--ok); }
+    .msg.err { color: #ff8f8f; }
+    .composer {
+      display: flex; gap: 8px; margin-top: 10px;
+    }
+    .composer input { flex: 1; }
+    .sliders {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;
+    }
+    .sliders label { font-size: 0.8rem; color: var(--muted); display: block; }
+    .sliders input { width: 100%; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Lingbot 本地控制台</h1>
+    <div class="status">
+      <span><i class="dot" id="dotCam"></i> 摄像头</span>
+      <span><i class="dot" id="dotApi"></i> 本地服务</span>
+      <span><i class="dot" id="dotPolicy"></i> AutoDL 推理</span>
+      <span><i class="dot" id="dotSerial"></i> 串口装置</span>
+      <span id="busyText"></span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>摄像头画面 · 上 / 左 / 右 分区</h2>
+      <p class="hint">
+        与训练一致：上半为俯视(top)，下半左右为腕部(left/right)。拖动横线或竖线调整分区，也可拖下面滑块。
+      </p>
+      <div class="stage-wrap" id="stage">
+        <video id="video" playsinline autoplay muted></video>
+        <canvas id="overlay"></canvas>
+        <div class="handles">
+          <div class="handle-h" id="handleH"></div>
+          <div class="handle-v" id="handleV"></div>
+        </div>
+        <div class="labels">
+          <span class="l-top">上(top)</span>
+          <span class="l-left">左(left)</span>
+          <span class="l-right">右(right)</span>
+        </div>
+      </div>
+      <div class="sliders">
+        <div>
+          <label>上区高度比例 top_ratio = <b id="topVal">0.50</b></label>
+          <input type="range" id="topRatio" min="0.15" max="0.85" step="0.01" value="0.50" />
+        </div>
+        <div>
+          <label>左右分界 mid_x = <b id="midVal">0.50</b></label>
+          <input type="range" id="midX" min="0.15" max="0.85" step="0.01" value="0.50" />
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" class="secondary" id="btnCam">开启摄像头</button>
+        <button type="button" class="secondary" id="btnSaveRegions">保存分区到服务端</button>
+        <button type="button" class="danger" id="btnEstop">急停 ESTOP</button>
+      </div>
+    </section>
+
+    <section class="card chat">
+      <h2>对话指令</h2>
+      <p class="hint">输入任意话都会按训练标签 <code>完成任务：free_motion</code> 发给模型（可在 config 关 force_task）。闭环多轮：抓图→推理→执行；分区请保持约 0.5/0.5 与训练一致。急停可随时结束。</p>
+      <div id="log"></div>
+      <div class="composer">
+        <input id="cmd" type="text" placeholder="例如：开始 / free_motion（实际固定发训练任务）" autocomplete="off" />
+        <button type="button" id="btnSend">发送并执行任务</button>
+      </div>
+      <div class="row">
+        <button type="button" class="secondary" id="btnRefresh">刷新状态</button>
+        <button type="button" class="secondary" id="btnReconnect">重连 AutoDL</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      topRatio: 0.5,
+      midX: 0.5,
+      stream: null,
+      dragging: null,
+    };
+
+    const video = document.getElementById("video");
+    const overlay = document.getElementById("overlay");
+    const logEl = document.getElementById("log");
+    const cmdEl = document.getElementById("cmd");
+
+    function log(text, cls = "sys") {
+      const p = document.createElement("div");
+      p.className = "msg " + cls;
+      p.textContent = text;
+      logEl.appendChild(p);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function setDot(id, mode) {
+      const el = document.getElementById(id);
+      el.className = "dot " + mode;
+    }
+
+    function syncSliders() {
+      document.getElementById("topRatio").value = state.topRatio;
+      document.getElementById("midX").value = state.midX;
+      document.getElementById("topVal").textContent = state.topRatio.toFixed(2);
+      document.getElementById("midVal").textContent = state.midX.toFixed(2);
+      document.getElementById("handleH").style.top = (state.topRatio * 100) + "%";
+      document.getElementById("handleV").style.left = (state.midX * 100) + "%";
+      document.documentElement.style.setProperty("--top-ratio", (state.topRatio * 100) + "%");
+      drawOverlay();
+    }
+
+    function drawOverlay() {
+      const rect = video.getBoundingClientRect();
+      overlay.width = Math.max(1, Math.floor(rect.width));
+      overlay.height = Math.max(1, Math.floor(rect.height));
+      const ctx = overlay.getContext("2d");
+      const w = overlay.width, h = overlay.height;
+      const y = h * state.topRatio;
+      const x = w * state.midX;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "rgba(61,156,240,0.18)";
+      ctx.fillRect(0, 0, w, y);
+      ctx.fillStyle = "rgba(60,179,113,0.18)";
+      ctx.fillRect(0, y, x, h - y);
+      ctx.fillStyle = "rgba(240,173,78,0.18)";
+      ctx.fillRect(x, y, w - x, h - y);
+      ctx.strokeStyle = "rgba(255,255,255,0.85)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, y); ctx.lineTo(w, y);
+      ctx.moveTo(x, y); ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+
+    async function startCamera() {
+      try {
+        if (state.stream) {
+          state.stream.getTracks().forEach((t) => t.stop());
+        }
+        state.stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 1920 }, height: { ideal: 1080 } },
+          audio: false,
+        });
+        video.srcObject = state.stream;
+        setDot("dotCam", "on");
+        log("摄像头已开启", "ok");
+        requestAnimationFrame(function loop() {
+          drawOverlay();
+          if (state.stream) requestAnimationFrame(loop);
+        });
+      } catch (err) {
+        setDot("dotCam", "off");
+        log("摄像头开启失败: " + err.message, "err");
+      }
+    }
+
+    function grabFrameJpeg() {
+      if (!video.videoWidth) throw new Error("摄像头尚未就绪，请先点「开启摄像头」");
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0);
+      return canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
+    }
+
+    async function refreshStatus() {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        setDot("dotApi", "on");
+        setDot("dotPolicy", data.policy_ready ? "on" : "off");
+        setDot("dotSerial", data.serial_ready ? (data.dry_run ? "warn" : "on") : "off");
+        document.getElementById("busyText").textContent = data.busy ? "执行中…" : "";
+        if (data.regions) {
+          state.topRatio = Number(data.regions.top_ratio);
+          state.midX = Number(data.regions.mid_x);
+          syncSliders();
+        }
+        return data;
+      } catch (err) {
+        setDot("dotApi", "off");
+        log("本地服务不可用: " + err.message, "err");
+        return null;
+      }
+    }
+
+    async function saveRegions() {
+      const res = await fetch("/api/regions", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ top_ratio: state.topRatio, mid_x: state.midX }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || data.message || "保存失败");
+      log(`分区已保存 top_ratio=${state.topRatio.toFixed(2)} mid_x=${state.midX.toFixed(2)}`, "ok");
+    }
+
+    async function sendCommand() {
+      const text = cmdEl.value.trim();
+      if (!text) return;
+      cmdEl.value = "";
+      log("你: " + text, "user");
+      const btn = document.getElementById("btnSend");
+      btn.disabled = true;
+      let maxRounds = 30;
+      try {
+        // 1) 开始任务
+        const startRes = await fetch("/api/task/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text,
+            image_b64: grabFrameJpeg(),
+            regions: { top_ratio: state.topRatio, mid_x: state.midX },
+          }),
+        });
+        const startData = await startRes.json();
+        if (!startRes.ok) throw new Error(startData.detail || startData.message || "无法开始任务");
+        maxRounds = Number(startData.max_rounds || 30);
+        log(startData.message || `开始任务，最多 ${maxRounds} 轮`, "ok");
+
+        // 2) 闭环：每轮重新抓当前画面再推理，直到 done / 急停
+        for (let round = 1; round <= maxRounds; round++) {
+          const st = await refreshStatus();
+          if (st && st.stop_requested) {
+            log("已急停，结束任务", "err");
+            break;
+          }
+          log(`→ 第 ${round}/${maxRounds} 轮：抓图并请求 AutoDL…`, "sys");
+          const image_b64 = grabFrameJpeg();
+          const res = await fetch("/api/task/step", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              text,
+              image_b64,
+              round,
+              max_rounds: maxRounds,
+              regions: { top_ratio: state.topRatio, mid_x: state.midX },
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || data.message || "本轮失败");
+          log(data.message || `第 ${round} 轮完成`, "ok");
+          if (data.done) {
+            log(
+              data.reason === "stopped" ? "任务已停止" :
+              data.reason === "timeout" ? "达到最长时长，任务结束" :
+              "任务轮数已跑完",
+              "sys"
+            );
+            break;
+          }
+        }
+        await fetch("/api/task/finish", { method: "POST" });
+        log("任务流程结束（云端每轮应有 [TASK] / sample action time 日志）", "sys");
+      } catch (err) {
+        log("失败: " + err.message, "err");
+        try { await fetch("/api/task/finish", { method: "POST" }); } catch (_) {}
+      } finally {
+        btn.disabled = false;
+        refreshStatus();
+      }
+    }
+
+    async function estop() {
+      try {
+        const res = await fetch("/api/estop", { method: "POST" });
+        const data = await res.json();
+        log(data.message || "已急停", data.ok ? "ok" : "err");
+        refreshStatus();
+      } catch (err) {
+        log("急停失败: " + err.message, "err");
+      }
+    }
+
+    // drag dividers
+    const stage = document.getElementById("stage");
+    function onPointer(e, kind) {
+      state.dragging = kind;
+      e.preventDefault();
+    }
+    document.getElementById("handleH").addEventListener("pointerdown", (e) => onPointer(e, "h"));
+    document.getElementById("handleV").addEventListener("pointerdown", (e) => onPointer(e, "v"));
+    window.addEventListener("pointerup", () => { state.dragging = null; });
+    window.addEventListener("pointermove", (e) => {
+      if (!state.dragging) return;
+      const rect = stage.getBoundingClientRect();
+      if (state.dragging === "h") {
+        state.topRatio = Math.min(0.85, Math.max(0.15, (e.clientY - rect.top) / rect.height));
+      } else {
+        state.midX = Math.min(0.85, Math.max(0.15, (e.clientX - rect.left) / rect.width));
+      }
+      syncSliders();
+    });
+
+    document.getElementById("topRatio").addEventListener("input", (e) => {
+      state.topRatio = Number(e.target.value);
+      syncSliders();
+    });
+    document.getElementById("midX").addEventListener("input", (e) => {
+      state.midX = Number(e.target.value);
+      syncSliders();
+    });
+    document.getElementById("btnCam").addEventListener("click", startCamera);
+    document.getElementById("btnSaveRegions").addEventListener("click", () => {
+      saveRegions().catch((err) => log(err.message, "err"));
+    });
+    document.getElementById("btnEstop").addEventListener("click", estop);
+    document.getElementById("btnSend").addEventListener("click", sendCommand);
+    document.getElementById("btnRefresh").addEventListener("click", refreshStatus);
+    document.getElementById("btnReconnect").addEventListener("click", async () => {
+      try {
+        const res = await fetch("/api/reconnect", { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "重连失败");
+        log("已重连 AutoDL: " + (data.policy_uri || ""), "ok");
+      } catch (err) {
+        log("重连失败: " + err.message, "err");
+      }
+      refreshStatus();
+    });
+    cmdEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendCommand();
+    });
+    window.addEventListener("resize", drawOverlay);
+
+    syncSliders();
+    refreshStatus();
+    log("页面已加载。请先开启摄像头，再输入指令。", "sys");
+  </script>
+</body>
+</html>

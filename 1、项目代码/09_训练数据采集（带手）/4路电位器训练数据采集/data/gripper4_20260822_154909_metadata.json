@@ -1,0 +1,102 @@
+{
+  "session_id": "gripper4_20260822_154909",
+  "csv": "D:\\Desktop\\双臂升降机器人项目提交_2026-08-17\\双臂升降机器人项目提交_2026-08-17\\1、项目代码\\12_手掌训练数据采集工具\\data\\gripper4_20260822_154909.csv",
+  "source_hz_expected": 10.0,
+  "console_preview_hz": 2.0,
+  "samples_recorded": 408,
+  "lost_packets_detected": 0,
+  "operator": "h",
+  "task": "杯子",
+  "label": "1.0",
+  "calibration_samples": 30,
+  "baseline_adc": [
+    122,
+    1645,
+    4095,
+    2031
+  ],
+  "baseline_servo": [
+    2000,
+    2000,
+    2000,
+    2000
+  ],
+  "mapping": {
+    "POT1-POT3": "servo ID1-ID3 (forward)",
+    "POT4": "servo ID4 (reversed)"
+  },
+  "conversion": {
+    "adc_counts_per_turn": 4096,
+    "full_scale_deg": 239.99999999999997,
+    "full_scale_rad": 4.1887902047863905,
+    "control_deadzone_counts": 3,
+    "servo_position_range": [
+      0,
+      4095
+    ],
+    "servo_init_position": 2000,
+    "delta_model": "linear (no wrap)"
+  },
+  "joints": [
+    {
+      "pot": "POT1",
+      "joint": "hand_joint_1",
+      "servo_id": 1,
+      "direction": 1.0,
+      "baseline_adc": 122,
+      "baseline_servo": 2000,
+      "minimum_rad": 0.0,
+      "maximum_rad": 2.384828798232877,
+      "range_rad": 2.384828798232877,
+      "total_motion_rad": 35.41348046912792,
+      "maximum_abs_speed_rad_s": 17.432227623359495,
+      "minimum_servo_target": 2000,
+      "maximum_servo_target": 4095
+    },
+    {
+      "pot": "POT2",
+      "joint": "hand_joint_2",
+      "servo_id": 2,
+      "direction": 1.0,
+      "baseline_adc": 1645,
+      "baseline_servo": 2000,
+      "minimum_rad": -0.5154175447295753,
+      "maximum_rad": 0.619728238305799,
+      "range_rad": 1.1351457830353744,
+      "total_motion_rad": 14.165801249194608,
+      "maximum_abs_speed_rad_s": 2.3841042843200255,
+      "minimum_servo_target": 1493,
+      "maximum_servo_target": 2609
+    },
+    {
+      "pot": "POT3",
+      "joint": "hand_joint_3",
+      "servo_id": 3,
+      "direction": 1.0,
+      "baseline_adc": 4095,
+      "baseline_servo": 2000,
+      "minimum_rad": 0.0,
+      "maximum_rad": 0.0,
+      "range_rad": 0.0,
+      "total_motion_rad": 0.0,
+      "maximum_abs_speed_rad_s": 0.0,
+      "minimum_servo_target": 2000,
+      "maximum_servo_target": 2000
+    },
+    {
+      "pot": "POT4",
+      "joint": "hand_joint_4",
+      "servo_id": 4,
+      "direction": -1.0,
+      "baseline_adc": 2031,
+      "baseline_servo": 2000,
+      "minimum_rad": -0.8171004330137515,
+      "maximum_rad": 0.5338253141842031,
+      "range_rad": 1.3509257471979546,
+      "total_motion_rad": 22.248857347493356,
+      "maximum_abs_speed_rad_s": 5.049960776688615,
+      "minimum_servo_target": 1198,
+      "maximum_servo_target": 2525
+    }
+  ]
+}

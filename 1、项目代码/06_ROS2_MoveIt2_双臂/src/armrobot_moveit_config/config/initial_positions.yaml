@@ -1,0 +1,15 @@
+initial_positions:
+  shoulder_pitch: 0.0
+  shoulder_roll: 0.0
+  upper_arm_yaw: 0.0
+  elbow: 0.0
+  wrist_yaw: 0.0
+  wrist_pitch: 0.0
+  wrist_roll: 0.0
+  left_shoulder_pitch: 0.0
+  left_shoulder_roll: 0.0
+  left_upper_arm_yaw: 0.0
+  left_elbow: 0.0
+  left_wrist_yaw: 0.0
+  left_wrist_pitch: 0.0
+  left_wrist_roll: 0.0

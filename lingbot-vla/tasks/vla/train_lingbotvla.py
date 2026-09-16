@@ -42,6 +42,49 @@ def _maybe_prune_checkpoints(args) -> None:
         prune_old_checkpoints(args.train.save_checkpoint_path, keep)
 
 
+def _export_hf_disk_tight(
+    args,
+    *,
+    save_checkpoint_path: str,
+    model_assets,
+) -> str:
+    """DCP → RAM → 删除 DCP model/ → 写 hf_ckpt。避免 DCP+HF 同时占盘（约省 16GB）。"""
+    import shutil
+    from pathlib import Path
+
+    hf_weights_path = os.path.join(save_checkpoint_path, "hf_ckpt")
+    model_dir = Path(save_checkpoint_path) / "model"
+
+    model_state_dict = ckpt_to_state_dict(
+        save_checkpoint_path=save_checkpoint_path,
+        output_dir=args.train.output_dir,
+        ckpt_manager=args.train.ckpt_manager,
+    )
+
+    if model_dir.exists():
+        shutil.rmtree(model_dir, ignore_errors=True)
+        logger.info_rank0(f"Removed DCP model dir to free disk: {model_dir}")
+
+    if args.train.enable_fp32:
+        save_model_weights(
+            hf_weights_path,
+            model_state_dict,
+            model_assets=model_assets,
+            save_dtype=torch.float32,
+        )
+    else:
+        save_model_weights(hf_weights_path, model_state_dict, model_assets=model_assets)
+
+    # save_args 在非 torchrun 下可能缺 LOCAL_RANK；训练进程里一般有
+    try:
+        save_args(args, hf_weights_path)
+    except Exception as exc:
+        logger.info_rank0(f"save_args skipped: {exc}")
+
+    logger.info_rank0(f"Huggingface checkpoint saved at {hf_weights_path} successfully!")
+    return hf_weights_path
+
+
 def _build_checkpoint_state(
     args,
     *,
@@ -513,18 +556,11 @@ def main():
                 logger.info_rank0(f"Distributed checkpoint saved at {save_checkpoint_path} successfully!")
                 if args.train.global_rank == 0:
                     if args.train.save_hf_weights and save_checkpoint_path is not None:
-                        hf_weights_path = os.path.join(save_checkpoint_path, "hf_ckpt")
-                        model_state_dict = ckpt_to_state_dict(
+                        _export_hf_disk_tight(
+                            args,
                             save_checkpoint_path=save_checkpoint_path,
-                            output_dir=args.train.output_dir,
-                            ckpt_manager=args.train.ckpt_manager,
+                            model_assets=model_assets,
                         )
-                        if args.train.enable_fp32:
-                            save_model_weights(hf_weights_path, model_state_dict, model_assets=model_assets, save_dtype=torch.float32)
-                        else:
-                            save_model_weights(hf_weights_path, model_state_dict, model_assets=model_assets)
-                        save_args(args, hf_weights_path)
-                        logger.info_rank0(f"Huggingface checkpoint saved at {hf_weights_path} successfully!")
                 _maybe_prune_checkpoints(args)
 
             # global max_steps early stop
@@ -557,18 +593,11 @@ def main():
                 logger.info_rank0(f"Distributed checkpoint saved at {save_checkpoint_path} successfully!")
                 if args.train.global_rank == 0:
                     if args.train.save_hf_weights:
-                        hf_weights_path = os.path.join(save_checkpoint_path, "hf_ckpt")
-                        model_state_dict = ckpt_to_state_dict(
+                        _export_hf_disk_tight(
+                            args,
                             save_checkpoint_path=save_checkpoint_path,
-                            output_dir=args.train.output_dir,
-                            ckpt_manager=args.train.ckpt_manager,
+                            model_assets=model_assets,
                         )
-                        if args.train.enable_fp32:
-                            save_model_weights(hf_weights_path, model_state_dict, model_assets=model_assets, save_dtype=torch.float32)
-                        else:
-                            save_model_weights(hf_weights_path, model_state_dict, model_assets=model_assets)
-                        save_args(args, hf_weights_path)
-                        logger.info_rank0(f"Huggingface checkpoint saved at {hf_weights_path} successfully!")
                 _maybe_prune_checkpoints(args)
             break
         if args.train.save_epochs and (epoch + 1) % args.train.save_epochs == 0:
@@ -588,18 +617,11 @@ def main():
             logger.info_rank0(f"Distributed checkpoint saved at {save_checkpoint_path} successfully!")
             if args.train.global_rank == 0:
                 if args.train.save_hf_weights and save_checkpoint_path is not None:
-                    hf_weights_path = os.path.join(save_checkpoint_path, "hf_ckpt")
-                    model_state_dict = ckpt_to_state_dict(
+                    _export_hf_disk_tight(
+                        args,
                         save_checkpoint_path=save_checkpoint_path,
-                        output_dir=args.train.output_dir,
-                        ckpt_manager=args.train.ckpt_manager,
+                        model_assets=model_assets,
                     )
-                    if args.train.enable_fp32:
-                        save_model_weights(hf_weights_path, model_state_dict, model_assets=model_assets, save_dtype=torch.float32)
-                    else:
-                        save_model_weights(hf_weights_path, model_state_dict, model_assets=model_assets)
-                    save_args(args, hf_weights_path)
-                    logger.info_rank0(f"Huggingface checkpoint saved at {hf_weights_path} successfully!")
             _maybe_prune_checkpoints(args)
 
     if max_steps_driven:
@@ -608,22 +630,19 @@ def main():
     # release memory
     del optimizer, lr_scheduler
     helper.empty_cache()
-    # save model in huggingface's format
+    # 若上面已 disk-tight 导出过 hf_ckpt，则跳过重复写盘
     if args.train.global_rank == 0:
         if args.train.save_hf_weights and save_checkpoint_path is not None:
             hf_weights_path = os.path.join(save_checkpoint_path, "hf_ckpt")
-            model_state_dict = ckpt_to_state_dict(
-                save_checkpoint_path=save_checkpoint_path,
-                output_dir=args.train.output_dir,
-                ckpt_manager=args.train.ckpt_manager,
-            )
-            if args.train.enable_fp32:
-                save_model_weights(hf_weights_path, model_state_dict, model_assets=model_assets, save_dtype=torch.float32)
+            index_file = os.path.join(hf_weights_path, "model.safetensors.index.json")
+            if os.path.isfile(index_file):
+                logger.info_rank0(f"Skip duplicate HF export; already exists: {hf_weights_path}")
             else:
-                save_model_weights(hf_weights_path, model_state_dict, model_assets=model_assets)
-            save_args(args, hf_weights_path)
-            logger.info_rank0(f"Huggingface checkpoint saved at {hf_weights_path} successfully!")
-
+                _export_hf_disk_tight(
+                    args,
+                    save_checkpoint_path=save_checkpoint_path,
+                    model_assets=model_assets,
+                )
 
     dist.barrier()
     dist.destroy_process_group()

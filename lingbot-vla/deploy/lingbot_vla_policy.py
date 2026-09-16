@@ -30,6 +30,7 @@ from packaging.version import Version
 
 from lerobot.configs.policies import PreTrainedConfig
 from .websocket_policy_server import WebsocketPolicyServer
+from .infer_logger import InferRunLogger
 from lingbotvla.models.vla.pi0.modeling_lingbot_vla import LingbotVlaPolicy
 from lingbotvla.data.vla_data.utils import FeatureTransform
 from lingbotvla.models import build_processor
@@ -307,12 +308,53 @@ def main():
     parser.add_argument('--norm_path',   type=str, default=None, help='norm file path of training data')
     parser.add_argument("--num_denoising_step", type=int, default=10, help="num of denoising step")
     parser.add_argument("--use_compile", action='store_true', help="use torch compile or not")
+    parser.add_argument(
+        "--log_dir",
+        type=str,
+        default=None,
+        help="推理日志目录（默认: <autodl-tmp>/logs/deploy_runs）",
+    )
+    parser.add_argument(
+        "--no_infer_log",
+        action="store_true",
+        help="关闭服务器端推理落盘",
+    )
+    parser.add_argument(
+        "--no_save_images",
+        action="store_true",
+        help="推理日志不保存观测图（省磁盘）",
+    )
 
     args = parser.parse_args()
 
+    # autodl-tmp/logs/deploy_runs  （lingbot-vla/deploy → 上三级到 autodl-tmp）
+    default_log = Path(__file__).resolve().parents[2] / "logs" / "deploy_runs"
+    log_root = Path(args.log_dir).resolve() if args.log_dir else default_log
+    infer_logger = InferRunLogger(
+        log_root,
+        enabled=not args.no_infer_log,
+        save_images=not args.no_save_images,
+        tee_console=True,
+    )
+    infer_logger.write_session(
+        {
+            "model_path": args.model_path,
+            "norm_path": args.norm_path,
+            "port": args.port,
+            "use_length": args.use_length,
+            "num_denoising_step": args.num_denoising_step,
+            "run_dir": str(infer_logger.dir) if infer_logger.enabled else None,
+        }
+    )
+    if infer_logger.enabled:
+        print(f"=== 服务器推理日志: {infer_logger.dir} ===", flush=True)
+
     model = LingbotVLAServer(args.model_path, use_length=args.use_length, robot_norm_path=args.norm_path, num_denoising_step=args.num_denoising_step, use_compile=args.use_compile)
-    model_server = WebsocketPolicyServer(model, port=args.port)
-    model_server.serve_forever()
+    model_server = WebsocketPolicyServer(model, port=args.port, infer_logger=infer_logger)
+    try:
+        model_server.serve_forever()
+    finally:
+        infer_logger.close()
 
 
 

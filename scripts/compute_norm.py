@@ -11,6 +11,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from launch_utils import run_torchrun
 from local_paths import (
     DATASET_PATH,
+    DATA2_DATASET_PATH,
+    DATA2_NORM_STATS_FILE,
+    DATA2_VLA_CONFIG,
     LINGBOT_DIR,
     NORM_STATS_FILE,
     POT14_DATASET_PATH,
@@ -25,9 +28,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="生成归一化统计量（离线）")
     parser.add_argument(
         "--preset",
-        choices=["so100", "pot14"],
+        choices=["so100", "pot14", "data2"],
         default="so100",
-        help="快捷配置：pot14=自采右臂数据",
+        help="快捷配置：pot14=右臂7维；data2=右臂7+手4",
     )
     parser.add_argument("--config", default=None)
     parser.add_argument("--data-name", default=None)
@@ -48,6 +51,13 @@ def main() -> None:
         data_path = args.data_path or str(POT14_DATASET_PATH)
         norm_stats = args.norm_stats_file or str(
             POT14_NORM_STATS_FILE.relative_to(LINGBOT_DIR)
+        )
+    elif args.preset == "data2":
+        config = Path(args.config) if args.config else DATA2_VLA_CONFIG
+        data_name = args.data_name or "data2"
+        data_path = args.data_path or str(DATA2_DATASET_PATH)
+        norm_stats = args.norm_stats_file or str(
+            DATA2_NORM_STATS_FILE.relative_to(LINGBOT_DIR)
         )
     else:
         config = Path(args.config) if args.config else VLA_CONFIG

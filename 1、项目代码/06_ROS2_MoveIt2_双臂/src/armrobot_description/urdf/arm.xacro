@@ -1,0 +1,248 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <!-- Arm properties from the original robot.urdf: keep sizes as-is -->
+    <xacro:property name="base_mass" value="2.0" />
+    <xacro:property name="shoulder_mass" value="1.5" />
+    <xacro:property name="upper_arm_mass" value="2.5" />
+    <xacro:property name="lower_arm_mass" value="2.0" />
+    <xacro:property name="wrist_mass" value="1.0" />
+
+    <xacro:macro name="arm_chain" params="prefix">
+    <link name="${prefix}base_link">
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://armrobot_description/meshes/base_link.stl"/>
+            </geometry>
+            <material name="grey"/>
+        </visual>
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://armrobot_description/meshes/base_link.stl"/>
+            </geometry>
+        </collision>
+        <xacro:box_inertia m="${base_mass}" x="0.15" y="0.15" z="0.1" o_xyz="0 0 0" o_rpy="0 0 0"/>
+    </link>
+
+    <link name="${prefix}shoulder_1">
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://armrobot_description/meshes/shoulder_1.stl"/>
+            </geometry>
+            <material name="orange"/>
+        </visual>
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://armrobot_description/meshes/shoulder_1.stl"/>
+            </geometry>
+        </collision>
+        <xacro:box_inertia m="${shoulder_mass}" x="0.1" y="0.1" z="0.08" o_xyz="0 0 0" o_rpy="0 0 0"/>
+    </link>
+
+    <link name="${prefix}shoulder_2">
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://armrobot_description/meshes/shoulder_2.stl"/>
+            </geometry>
+            <material name="orange"/>
+        </visual>
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://armrobot_description/meshes/shoulder_2.stl"/>
+            </geometry>
+        </collision>
+        <xacro:box_inertia m="${shoulder_mass}" x="0.1" y="0.1" z="0.08" o_xyz="0 0 0" o_rpy="0 0 0"/>
+    </link>
+
+    <link name="${prefix}shoulder_3">
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://armrobot_description/meshes/shoulder_3.stl"/>
+            </geometry>
+            <material name="orange"/>
+        </visual>
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://armrobot_description/meshes/shoulder_3.stl"/>
+            </geometry>
+        </collision>
+        <xacro:box_inertia m="${shoulder_mass}" x="0.1" y="0.1" z="0.08" o_xyz="0 0 0" o_rpy="0 0 0"/>
+    </link>
+
+    <link name="${prefix}upper_arm">
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://armrobot_description/meshes/upper_arm.stl"/>
+            </geometry>
+            <material name="blue"/>
+        </visual>
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://armrobot_description/meshes/upper_arm.stl"/>
+            </geometry>
+        </collision>
+        <xacro:cylinder_inertia m="${upper_arm_mass}" r="0.05" l="0.3" o_xyz="0 0 0.15" o_rpy="0 0 0"/>
+    </link>
+
+    <link name="${prefix}lower_arm">
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://armrobot_description/meshes/lower_arm.stl"/>
+            </geometry>
+            <material name="blue"/>
+        </visual>
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://armrobot_description/meshes/lower_arm.stl"/>
+            </geometry>
+        </collision>
+        <xacro:cylinder_inertia m="${lower_arm_mass}" r="0.04" l="0.25" o_xyz="0 0 0.125" o_rpy="0 0 0"/>
+    </link>
+
+    <link name="${prefix}wrist_1">
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://armrobot_description/meshes/wrist_1.stl"/>
+            </geometry>
+            <material name="yellow"/>
+        </visual>
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://armrobot_description/meshes/wrist_1.stl"/>
+            </geometry>
+        </collision>
+        <xacro:box_inertia m="${wrist_mass}" x="0.06" y="0.06" z="0.06" o_xyz="0 0 0" o_rpy="0 0 0"/>
+    </link>
+
+    <link name="${prefix}wrist_2">
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://armrobot_description/meshes/wrist_2.stl"/>
+            </geometry>
+            <material name="yellow"/>
+        </visual>
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://armrobot_description/meshes/wrist_2.stl"/>
+            </geometry>
+        </collision>
+        <xacro:box_inertia m="${wrist_mass}" x="0.06" y="0.06" z="0.06" o_xyz="0 0 0" o_rpy="0 0 0"/>
+    </link>
+
+    <link name="${prefix}wrist_3">
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://armrobot_description/meshes/writs_3.stl"/>
+            </geometry>
+            <material name="yellow"/>
+        </visual>
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="package://armrobot_description/meshes/writs_3.stl"/>
+            </geometry>
+        </collision>
+        <xacro:box_inertia m="${wrist_mass}" x="0.06" y="0.06" z="0.06" o_xyz="0 0 0" o_rpy="0 0 0"/>
+    </link>
+
+    <!-- Geometry comes from the real arm. shoulder_pitch uses the current STM32 commissioning limit. -->
+    <joint name="${prefix}shoulder_base" type="fixed">
+        <parent link="${prefix}base_link"/>
+        <child link="${prefix}shoulder_1"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <axis xyz="0 0 1"/>
+    </joint>
+
+    <joint name="${prefix}shoulder_pitch" type="revolute">
+        <parent link="${prefix}shoulder_1"/>
+        <child link="${prefix}shoulder_2"/>
+        <origin xyz="0 0.0847 0.0025" rpy="0 -1.57079633 -1.57079633"/>
+        <axis xyz="0 0 1"/>
+        <limit lower="-0.5235988" upper="0.5235988" effort="10" velocity="0.5"/>
+    </joint>
+
+    <joint name="${prefix}shoulder_roll" type="revolute">
+        <parent link="${prefix}shoulder_2"/>
+        <child link="${prefix}shoulder_3"/>
+        <origin xyz="0 -0.0301 0.06260001" rpy="0 -1.57079633 -1.57079633"/>
+        <axis xyz="0 0 1"/>
+        <limit lower="-0.17" upper="3.3" effort="10" velocity="1"/>
+    </joint>
+
+    <joint name="${prefix}upper_arm_yaw" type="revolute">
+        <parent link="${prefix}shoulder_3"/>
+        <child link="${prefix}upper_arm"/>
+        <origin xyz="0 -0.0723 0.0301" rpy="0 -1.57079633 -1.57079633"/>
+        <axis xyz="0 0 1"/>
+        <limit lower="-1.57" upper="1.57" effort="10" velocity="1"/>
+    </joint>
+
+    <joint name="${prefix}elbow" type="revolute">
+        <parent link="${prefix}upper_arm"/>
+        <child link="${prefix}lower_arm"/>
+        <origin xyz="0 0.041 -0.147" rpy="1.57079633 0 0"/>
+        <axis xyz="0 0 1"/>
+        <limit lower="0" upper="2.2" effort="10" velocity="1"/>
+    </joint>
+
+    <joint name="${prefix}wrist_yaw" type="revolute">
+        <parent link="${prefix}lower_arm"/>
+        <child link="${prefix}wrist_1"/>
+        <origin xyz="0 -0.09649998 0.04105" rpy="-1.57079633 0 -3.14159265"/>
+        <axis xyz="0 0 1"/>
+        <limit lower="-1.57" upper="1.57" effort="10" velocity="1"/>
+    </joint>
+
+    <joint name="${prefix}wrist_pitch" type="revolute">
+        <parent link="${prefix}wrist_1"/>
+        <child link="${prefix}wrist_2"/>
+        <origin xyz="0.0375 0 0.1195" rpy="-1.57079633 0 1.57079633"/>
+        <axis xyz="0 0 1"/>
+        <limit lower="-0.78" upper="0.78" effort="10" velocity="1"/>
+    </joint>
+
+    <joint name="${prefix}wrist_roll" type="revolute">
+        <parent link="${prefix}wrist_2"/>
+        <child link="${prefix}wrist_3"/>
+        <origin xyz="0.03449377 -0.00065573 0.0375" rpy="1.57079633 0 1.55178872"/>
+        <axis xyz="0 0 1"/>
+        <limit lower="-1.57" upper="1.57" effort="10" velocity="1"/>
+    </joint>
+
+    <!-- Explicit tool center point used by MoveIt interactive markers and IK. -->
+    <link name="${prefix}tool0">
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <sphere radius="0.012"/>
+            </geometry>
+            <material name="yellow"/>
+        </visual>
+        <xacro:sphere_inertia m="0.01" r="0.012" o_xyz="0 0 0" o_rpy="0 0 0"/>
+    </link>
+
+    <joint name="${prefix}wrist_to_tool0" type="fixed">
+        <parent link="${prefix}wrist_3"/>
+        <child link="${prefix}tool0"/>
+        <origin xyz="-0.105 0 -0.0315" rpy="0 0 0"/>
+    </joint>
+    </xacro:macro>
+
+</robot>

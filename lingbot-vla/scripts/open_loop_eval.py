@@ -1,7 +1,9 @@
 import logging
 from pathlib import Path
 import argparse
+import json
 import os
+from datetime import datetime, timezone
 
 import numpy as np
 from matplotlib import pyplot as plt
@@ -179,6 +181,7 @@ def main(policy, robo_name, data_root, traj_ids, chunk_size, save_plot_path):
 
     all_mse = []
     all_mae = []
+    per_traj = []
 
     for traj_id in traj_ids:
         if traj_id not in dataset.meta.episodes['episode_index']:
@@ -186,16 +189,40 @@ def main(policy, robo_name, data_root, traj_ids, chunk_size, save_plot_path):
             continue
 
         print(f"Running trajectory: {traj_id}")
+        plot_file = os.path.join(save_plot_path, f"traj_{traj_id}.png")
         mse, mae = evaluate_single_trajectory(
             policy,
             dataset,
             traj_id,
-            save_plot_path=os.path.join(save_plot_path,f'{traj_id}.png'),
+            save_plot_path=plot_file,
             action_horizon=chunk_size,
         )
         print(f"MSE for trajectory {traj_id}: {mse}, MAE: {mae}")
         all_mse.append(mse)
         all_mae.append(mae)
+        per_traj.append(
+            {
+                "traj_id": int(traj_id),
+                "mse": float(mse),
+                "mae": float(mae),
+                "plot": plot_file,
+            }
+        )
+
+    metrics = {
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "robo_name": robo_name,
+        "data_root": str(data_root),
+        "traj_ids": list(traj_ids),
+        "chunk_size": int(chunk_size),
+        "per_trajectory": per_traj,
+        "average_mse": float(np.mean(all_mse)) if all_mse else None,
+        "average_mae": float(np.mean(all_mae)) if all_mae else None,
+        "note": "每个 traj_id 单独一张图: traj_<id>.png",
+    }
+    metrics_path = Path(save_plot_path) / "metrics.json"
+    metrics_path.write_text(json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"Saved metrics: {metrics_path}")
 
     if all_mse:
         avg_mse = np.mean(np.array(all_mse))

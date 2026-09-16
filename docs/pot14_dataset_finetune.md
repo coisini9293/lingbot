@@ -43,6 +43,10 @@ cd /root/autodl-tmp
 # 1) 可选：只看左右臂判定
 python scripts/convert_pot14_to_lerobot.py --dry-run
 
+# 1b) 可选：数据质量评分 + 关节轨迹图
+python scripts/eval_pot14_data_quality.py
+# → logs/data_quality_pot14/{summary.png,traj_XXX.png,report.json}
+
 # 2) 转换（全量；可先 --limit 1 试跑）
 python scripts/convert_pot14_to_lerobot.py --overwrite
 # 输出: data/processed/pot14_right_arm/

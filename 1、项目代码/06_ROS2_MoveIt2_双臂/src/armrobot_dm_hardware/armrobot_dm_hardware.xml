@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<library path="armrobot_dm_hardware">
+  <class
+    name="armrobot_dm_hardware/DmSerialSystem"
+    type="armrobot_dm_hardware::DmSerialSystem"
+    base_class_type="hardware_interface::SystemInterface">
+    <description>
+      UART7 serial ros2_control interface for STM32 DAMIAO MIT motor control.
+    </description>
+  </class>
+</library>

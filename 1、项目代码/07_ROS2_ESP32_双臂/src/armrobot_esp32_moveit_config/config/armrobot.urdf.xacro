@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="armrobot">
+  <xacro:arg
+    name="initial_positions_file"
+    default="$(find armrobot_esp32_moveit_config)/config/initial_positions.yaml"/>
+
+  <xacro:include filename="$(find armrobot_esp32_description)/urdf/armrobot.urdf.xacro"/>
+  <xacro:include filename="armrobot.mock.ros2_control.xacro"/>
+
+  <xacro:armrobot_esp32_mock_ros2_control
+    name="ArmRobotMock"
+    initial_positions_file="$(arg initial_positions_file)"/>
+</robot>

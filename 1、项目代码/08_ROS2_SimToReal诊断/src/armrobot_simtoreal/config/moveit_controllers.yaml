@@ -1,0 +1,18 @@
+moveit_controller_manager: moveit_simple_controller_manager/MoveItSimpleControllerManager
+
+moveit_simple_controller_manager:
+  controller_names:
+    - arm_controller
+
+  arm_controller:
+    type: FollowJointTrajectory
+    action_ns: follow_joint_trajectory
+    default: true
+    joints:
+      - shoulder_pitch
+      - shoulder_roll
+      - upper_arm_yaw
+      - elbow
+      - wrist_yaw
+      - wrist_pitch
+      - wrist_roll

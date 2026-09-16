@@ -1,0 +1,142 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="armrobot_mock_ros2_control" params="name initial_positions_file">
+    <xacro:property
+      name="initial_positions"
+      value="${xacro.load_yaml(initial_positions_file)['initial_positions']}"/>
+
+    <ros2_control name="${name}" type="system">
+      <hardware>
+        <plugin>mock_components/GenericSystem</plugin>
+        <param name="calculate_dynamics">true</param>
+      </hardware>
+
+      <joint name="shoulder_pitch">
+        <command_interface name="position">
+          <param name="min">-0.5235988</param>
+          <param name="max">0.5235988</param>
+        </command_interface>
+        <state_interface name="position">
+          <param name="initial_value">${initial_positions['shoulder_pitch']}</param>
+        </state_interface>
+      </joint>
+      <joint name="shoulder_roll">
+        <command_interface name="position">
+          <param name="min">-0.17</param>
+          <param name="max">3.3</param>
+        </command_interface>
+        <state_interface name="position">
+          <param name="initial_value">${initial_positions['shoulder_roll']}</param>
+        </state_interface>
+      </joint>
+      <joint name="upper_arm_yaw">
+        <command_interface name="position">
+          <param name="min">-1.57</param>
+          <param name="max">1.57</param>
+        </command_interface>
+        <state_interface name="position">
+          <param name="initial_value">${initial_positions['upper_arm_yaw']}</param>
+        </state_interface>
+      </joint>
+      <joint name="elbow">
+        <command_interface name="position">
+          <param name="min">0.0</param>
+          <param name="max">2.2</param>
+        </command_interface>
+        <state_interface name="position">
+          <param name="initial_value">${initial_positions['elbow']}</param>
+        </state_interface>
+      </joint>
+      <joint name="wrist_yaw">
+        <command_interface name="position">
+          <param name="min">-1.57</param>
+          <param name="max">1.57</param>
+        </command_interface>
+        <state_interface name="position">
+          <param name="initial_value">${initial_positions['wrist_yaw']}</param>
+        </state_interface>
+      </joint>
+      <joint name="wrist_pitch">
+        <command_interface name="position">
+          <param name="min">-0.78</param>
+          <param name="max">0.78</param>
+        </command_interface>
+        <state_interface name="position">
+          <param name="initial_value">${initial_positions['wrist_pitch']}</param>
+        </state_interface>
+      </joint>
+      <joint name="wrist_roll">
+        <command_interface name="position">
+          <param name="min">-1.57</param>
+          <param name="max">1.57</param>
+        </command_interface>
+        <state_interface name="position">
+          <param name="initial_value">${initial_positions['wrist_roll']}</param>
+        </state_interface>
+      </joint>
+      <joint name="left_shoulder_pitch">
+        <command_interface name="position">
+          <param name="min">-0.5235988</param>
+          <param name="max">0.5235988</param>
+        </command_interface>
+        <state_interface name="position">
+          <param name="initial_value">${initial_positions['left_shoulder_pitch']}</param>
+        </state_interface>
+      </joint>
+      <joint name="left_shoulder_roll">
+        <command_interface name="position">
+          <param name="min">-0.17</param>
+          <param name="max">3.3</param>
+        </command_interface>
+        <state_interface name="position">
+          <param name="initial_value">${initial_positions['left_shoulder_roll']}</param>
+        </state_interface>
+      </joint>
+      <joint name="left_upper_arm_yaw">
+        <command_interface name="position">
+          <param name="min">-1.57</param>
+          <param name="max">1.57</param>
+        </command_interface>
+        <state_interface name="position">
+          <param name="initial_value">${initial_positions['left_upper_arm_yaw']}</param>
+        </state_interface>
+      </joint>
+      <joint name="left_elbow">
+        <command_interface name="position">
+          <param name="min">0.0</param>
+          <param name="max">2.2</param>
+        </command_interface>
+        <state_interface name="position">
+          <param name="initial_value">${initial_positions['left_elbow']}</param>
+        </state_interface>
+      </joint>
+      <joint name="left_wrist_yaw">
+        <command_interface name="position">
+          <param name="min">-1.57</param>
+          <param name="max">1.57</param>
+        </command_interface>
+        <state_interface name="position">
+          <param name="initial_value">${initial_positions['left_wrist_yaw']}</param>
+        </state_interface>
+      </joint>
+      <joint name="left_wrist_pitch">
+        <command_interface name="position">
+          <param name="min">-0.78</param>
+          <param name="max">0.78</param>
+        </command_interface>
+        <state_interface name="position">
+          <param name="initial_value">${initial_positions['left_wrist_pitch']}</param>
+        </state_interface>
+      </joint>
+      <joint name="left_wrist_roll">
+        <command_interface name="position">
+          <param name="min">-1.57</param>
+          <param name="max">1.57</param>
+        </command_interface>
+        <state_interface name="position">
+          <param name="initial_value">${initial_positions['left_wrist_roll']}</param>
+        </state_interface>
+      </joint>
+    </ros2_control>
+  </xacro:macro>
+</robot>

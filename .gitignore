@@ -30,6 +30,24 @@ flash_attn-*.whl
 *.key
 secrets/
 credentials*
+local_client/config.yaml
+local_client/__pycache__/
+
+# 本地调试杂项（不入库）
+._*
+arm_cup_ws/
+armcup_src2.tgz
+bag_*.py
+bag_*.sh
+tf_*.sh
+tf_*.py
+per_link_diff.py
+zero_pose.py
+xacro.err
+*.tgz
+
+# 实验结果打包目录（大图/日志，单独下载）
+download_bundles/
 
 # 嵌套上游仓库备份（勿上传）
 **/.git.bak/

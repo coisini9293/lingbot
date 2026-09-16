@@ -23,6 +23,12 @@ POT14_DATASET_PATH = PROJECT_ROOT / "data/processed/pot14_right_arm"
 POT14_NORM_STATS_FILE = LINGBOT_DIR / "assets/norm_stats/pot14_right_arm.json"
 POT14_VLA_CONFIG = LINGBOT_DIR / "configs/vla/pot14.yaml"
 
+# data_2 自采数据（右臂 + 四自由度手，转换后）
+DATA2_RAW_PATH = PROJECT_ROOT / "data/raw/data_2"
+DATA2_DATASET_PATH = PROJECT_ROOT / "data/processed/data2_right_arm_hand"
+DATA2_NORM_STATS_FILE = LINGBOT_DIR / "assets/norm_stats/data2_right_arm_hand.json"
+DATA2_VLA_CONFIG = LINGBOT_DIR / "configs/vla/data2.yaml"
+
 VLA_CONFIG = LINGBOT_DIR / "configs/vla/so100.yaml"
 
 # HuggingFace repo → local directory name

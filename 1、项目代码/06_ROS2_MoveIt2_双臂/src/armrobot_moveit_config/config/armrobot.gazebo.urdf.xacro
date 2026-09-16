@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="armrobot">
+  <xacro:arg
+    name="controllers_file"
+    default="$(find armrobot_moveit_config)/config/ros2_controllers.yaml"/>
+
+  <xacro:include filename="$(find armrobot_description)/urdf/armrobot.urdf.xacro"/>
+  <xacro:include filename="armrobot.gazebo.ros2_control.xacro"/>
+
+  <xacro:armrobot_gazebo_ros2_control
+    name="ArmRobotGazebo"
+    controllers_file="$(arg controllers_file)"/>
+</robot>

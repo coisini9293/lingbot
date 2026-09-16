@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import subprocess
 import sys
 from pathlib import Path
 
@@ -11,6 +12,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from launch_utils import run_torchrun
 from local_paths import (
     DATASET_PATH,
+    DATA2_DATASET_PATH,
+    DATA2_NORM_STATS_FILE,
+    DATA2_VLA_CONFIG,
     LINGBOT_DIR,
     LINGBOT_VLA_MODEL,
     NORM_STATS_FILE,
@@ -33,9 +37,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="训练 Lingbot VLA（本地离线）")
     parser.add_argument(
         "--preset",
-        choices=["so100", "pot14"],
+        choices=["so100", "pot14", "data2"],
         default="so100",
-        help="快捷配置：pot14=自采右臂数据",
+        help="快捷配置：pot14=右臂7维；data2=右臂7+手4",
     )
     parser.add_argument("--config", default=None, help="VLA yaml 路径，默认随 --preset")
     parser.add_argument("--data-name", default=None, help="robot_configs/<name>.yaml 的 name")
@@ -74,6 +78,14 @@ def main() -> None:
             POT14_NORM_STATS_FILE.relative_to(LINGBOT_DIR)
         )
         output_dir = args.output_dir or "output/pot14/"
+    elif args.preset == "data2":
+        config = Path(args.config) if args.config else DATA2_VLA_CONFIG
+        data_name = args.data_name or "data2"
+        data_path = args.data_path or str(DATA2_DATASET_PATH)
+        norm_stats = args.norm_stats_file or str(
+            DATA2_NORM_STATS_FILE.relative_to(LINGBOT_DIR)
+        )
+        output_dir = args.output_dir or "output/data2/"
     else:
         config = Path(args.config) if args.config else VLA_CONFIG
         data_name = args.data_name or "so100"
@@ -180,6 +192,45 @@ def main() -> None:
         if last_step is not None:
             print(f"  checkpoint:    {ckpt_dir / f'global_step_{last_step}/'}")
             print(f"  部署权重:      .../global_step_{last_step}/hf_ckpt/")
+            logs_dir = LINGBOT_DIR.parent / "logs"
+            logs_dir.mkdir(parents=True, exist_ok=True)
+            plot_out = logs_dir / f"{data_name}_training_loss_step{last_step}.png"
+            plot_cmd = [
+                sys.executable,
+                str(LINGBOT_DIR.parent / "scripts" / "plot_training_loss.py"),
+                "--loss-file",
+                str(loss_file),
+                "--output",
+                str(plot_out),
+            ]
+            try:
+                subprocess.run(plot_cmd, check=False)
+                if plot_out.exists():
+                    print(f"  loss 图已存:   {plot_out}")
+            except Exception as exc:
+                print(f"  （自动画 loss 失败: {exc}）")
+            # 写出本次训练 run 元数据，方便追溯中间结果
+            meta = {
+                "preset": args.preset,
+                "data_name": data_name,
+                "data_path": data_path,
+                "norm_stats": norm_stats,
+                "output_dir": str(ckpt_dir),
+                "last_step": last_step,
+                "loss_file": str(loss_file),
+                "loss_plot": str(plot_out),
+                "hf_ckpt": str(ckpt_dir / f"global_step_{last_step}" / "hf_ckpt"),
+            }
+            meta_path = ckpt_dir / "run_artifacts.json"
+            try:
+                import json
+
+                meta_path.write_text(
+                    json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8"
+                )
+                print(f"  产物索引:      {meta_path}")
+            except OSError as exc:
+                print(f"  （写 run_artifacts 失败: {exc}）")
     else:
         print(f"  （未找到 {loss_file}，可能训练未写入 loss）")
 

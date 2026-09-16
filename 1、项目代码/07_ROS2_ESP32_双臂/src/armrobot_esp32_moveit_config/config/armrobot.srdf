@@ -1,0 +1,125 @@
+<?xml version="1.0"?>
+<robot name="armrobot">
+  <!-- Keep the original group name for compatibility with the commissioned CAN1 arm. -->
+  <group name="arm">
+    <chain base_link="base_link" tip_link="wrist_3"/>
+  </group>
+  <group name="left_arm">
+    <chain base_link="left_base_link" tip_link="left_wrist_3"/>
+  </group>
+  <group name="dual_arm">
+    <group name="arm"/>
+    <group name="left_arm"/>
+  </group>
+
+  <group_state name="home" group="arm">
+    <joint name="shoulder_pitch" value="0"/>
+    <joint name="shoulder_roll" value="0"/>
+    <joint name="upper_arm_yaw" value="0"/>
+    <joint name="elbow" value="0"/>
+    <joint name="wrist_yaw" value="0"/>
+    <joint name="wrist_pitch" value="0"/>
+    <joint name="wrist_roll" value="0"/>
+  </group_state>
+  <group_state name="shoulder_test_positive" group="arm">
+    <joint name="shoulder_pitch" value="0.1"/>
+    <joint name="shoulder_roll" value="0"/>
+    <joint name="upper_arm_yaw" value="0"/>
+    <joint name="elbow" value="0"/>
+    <joint name="wrist_yaw" value="0"/>
+    <joint name="wrist_pitch" value="0"/>
+    <joint name="wrist_roll" value="0"/>
+  </group_state>
+  <group_state name="shoulder_test_negative" group="arm">
+    <joint name="shoulder_pitch" value="-0.1"/>
+    <joint name="shoulder_roll" value="0"/>
+    <joint name="upper_arm_yaw" value="0"/>
+    <joint name="elbow" value="0"/>
+    <joint name="wrist_yaw" value="0"/>
+    <joint name="wrist_pitch" value="0"/>
+    <joint name="wrist_roll" value="0"/>
+  </group_state>
+  <group_state name="shoulder_visible_positive" group="arm">
+    <joint name="shoulder_pitch" value="0.4"/>
+    <joint name="shoulder_roll" value="0"/>
+    <joint name="upper_arm_yaw" value="0"/>
+    <joint name="elbow" value="0"/>
+    <joint name="wrist_yaw" value="0"/>
+    <joint name="wrist_pitch" value="0"/>
+    <joint name="wrist_roll" value="0"/>
+  </group_state>
+  <group_state name="shoulder_visible_negative" group="arm">
+    <joint name="shoulder_pitch" value="-0.4"/>
+    <joint name="shoulder_roll" value="0"/>
+    <joint name="upper_arm_yaw" value="0"/>
+    <joint name="elbow" value="0"/>
+    <joint name="wrist_yaw" value="0"/>
+    <joint name="wrist_pitch" value="0"/>
+    <joint name="wrist_roll" value="0"/>
+  </group_state>
+  <group_state name="pose_1" group="arm">
+    <joint name="shoulder_pitch" value="0"/>
+    <joint name="shoulder_roll" value="0.7873"/>
+    <joint name="upper_arm_yaw" value="0.9945"/>
+    <joint name="elbow" value="0.0173"/>
+    <joint name="wrist_yaw" value="1.197"/>
+    <joint name="wrist_pitch" value="-0.4339"/>
+    <joint name="wrist_roll" value="0.5"/>
+  </group_state>
+  <group_state name="pose_2" group="arm">
+    <joint name="shoulder_pitch" value="0.5"/>
+    <joint name="shoulder_roll" value="0.8702"/>
+    <joint name="upper_arm_yaw" value="0.663"/>
+    <joint name="elbow" value="0.6072"/>
+    <joint name="wrist_yaw" value="-1.3358"/>
+    <joint name="wrist_pitch" value="0"/>
+    <joint name="wrist_roll" value="-0.5"/>
+  </group_state>
+
+  <group_state name="home" group="left_arm">
+    <joint name="left_shoulder_pitch" value="0"/>
+    <joint name="left_shoulder_roll" value="0"/>
+    <joint name="left_upper_arm_yaw" value="0"/>
+    <joint name="left_elbow" value="0"/>
+    <joint name="left_wrist_yaw" value="0"/>
+    <joint name="left_wrist_pitch" value="0"/>
+    <joint name="left_wrist_roll" value="0"/>
+  </group_state>
+
+  <group_state name="home" group="dual_arm">
+    <joint name="shoulder_pitch" value="0"/>
+    <joint name="shoulder_roll" value="0"/>
+    <joint name="upper_arm_yaw" value="0"/>
+    <joint name="elbow" value="0"/>
+    <joint name="wrist_yaw" value="0"/>
+    <joint name="wrist_pitch" value="0"/>
+    <joint name="wrist_roll" value="0"/>
+    <joint name="left_shoulder_pitch" value="0"/>
+    <joint name="left_shoulder_roll" value="0"/>
+    <joint name="left_upper_arm_yaw" value="0"/>
+    <joint name="left_elbow" value="0"/>
+    <joint name="left_wrist_yaw" value="0"/>
+    <joint name="left_wrist_pitch" value="0"/>
+    <joint name="left_wrist_roll" value="0"/>
+  </group_state>
+
+  <disable_collisions link1="world" link2="base_link" reason="Adjacent"/>
+  <disable_collisions link1="base_link" link2="shoulder_1" reason="Adjacent"/>
+  <disable_collisions link1="shoulder_1" link2="shoulder_2" reason="Adjacent"/>
+  <disable_collisions link1="shoulder_2" link2="shoulder_3" reason="Adjacent"/>
+  <disable_collisions link1="shoulder_3" link2="upper_arm" reason="Adjacent"/>
+  <disable_collisions link1="upper_arm" link2="lower_arm" reason="Adjacent"/>
+  <disable_collisions link1="lower_arm" link2="wrist_1" reason="Adjacent"/>
+  <disable_collisions link1="wrist_1" link2="wrist_2" reason="Adjacent"/>
+  <disable_collisions link1="wrist_2" link2="wrist_3" reason="Adjacent"/>
+
+  <disable_collisions link1="world" link2="left_base_link" reason="Adjacent"/>
+  <disable_collisions link1="left_base_link" link2="left_shoulder_1" reason="Adjacent"/>
+  <disable_collisions link1="left_shoulder_1" link2="left_shoulder_2" reason="Adjacent"/>
+  <disable_collisions link1="left_shoulder_2" link2="left_shoulder_3" reason="Adjacent"/>
+  <disable_collisions link1="left_shoulder_3" link2="left_upper_arm" reason="Adjacent"/>
+  <disable_collisions link1="left_upper_arm" link2="left_lower_arm" reason="Adjacent"/>
+  <disable_collisions link1="left_lower_arm" link2="left_wrist_1" reason="Adjacent"/>
+  <disable_collisions link1="left_wrist_1" link2="left_wrist_2" reason="Adjacent"/>
+  <disable_collisions link1="left_wrist_2" link2="left_wrist_3" reason="Adjacent"/>
+</robot>

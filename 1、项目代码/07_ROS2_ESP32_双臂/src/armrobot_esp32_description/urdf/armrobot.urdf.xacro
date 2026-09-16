@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<robot name="armrobot"
+    xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <xacro:include filename="common_properties.xacro"/>
+    <xacro:include filename="arm.xacro"/>
+
+    <xacro:arm_chain prefix=""/>
+    <xacro:arm_chain prefix="left_"/>
+
+    <!-- The existing arm stays at the original origin; the second arm is mirrored across the torso spacing. -->
+    <link name="world"/>
+    <joint name="world_to_base" type="fixed">
+        <parent link="world"/>
+        <child link="base_link"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+    <joint name="world_to_left_base" type="fixed">
+        <parent link="world"/>
+        <child link="left_base_link"/>
+        <origin xyz="0 0.45 0" rpy="0 0 3.14159265"/>
+    </joint>
+
+</robot>
