@@ -1,6 +1,8 @@
 import asyncio
 import http
+import json
 import logging
+import os
 import time
 import traceback
 from typing import Any
@@ -12,6 +14,156 @@ import websockets.asyncio.server as _server
 import websockets.frames
 
 logger = logging.getLogger(__name__)
+
+# 默认写到数据盘，便于 AutoDL 上排查
+_DEFAULT_SERVER_LOG_DIR = Path(
+    os.environ.get(
+        "POT14_SERVER_LOG_DIR",
+        "/root/autodl-tmp/lingbot/logs/pot14_server_runs",
+    )
+)
+
+
+def _to_list(value: Any) -> Any:
+    if isinstance(value, np.ndarray):
+        return value.astype(np.float32).reshape(-1).tolist()
+    if isinstance(value, (np.floating, np.integer)):
+        return value.item()
+    return value
+
+
+def _image_summary(arr: Any) -> dict[str, Any] | None:
+    if not isinstance(arr, np.ndarray):
+        return None
+    a = arr.astype(np.float32)
+    return {
+        "shape": list(arr.shape),
+        "dtype": str(arr.dtype),
+        "mean": float(a.mean()) if a.size else 0.0,
+        "std": float(a.std()) if a.size else 0.0,
+        "min": float(a.min()) if a.size else 0.0,
+        "max": float(a.max()) if a.size else 0.0,
+    }
+
+
+def _action_summary(action: dict[str, Any]) -> dict[str, Any]:
+    """汇总动作幅度，方便看是否落在死区内。"""
+    out: dict[str, Any] = {"keys": []}
+    chunks: list[np.ndarray] = []
+    for key, value in action.items():
+        if key in ("server_timing",) or key.startswith("_"):
+            continue
+        if not isinstance(value, np.ndarray):
+            continue
+        out["keys"].append(key)
+        chunks.append(value.astype(np.float32))
+        flat = value.astype(np.float32).reshape(-1)
+        out[key] = {
+            "shape": list(value.shape),
+            "abs_max": float(np.max(np.abs(flat))) if flat.size else 0.0,
+            "abs_mean": float(np.mean(np.abs(flat))) if flat.size else 0.0,
+            "first": _to_list(value[0] if value.ndim >= 1 else value),
+        }
+    if chunks:
+        # 拼成 (T, D) 看整段 chunk
+        try:
+            joined = np.concatenate(
+                [c.reshape(c.shape[0], -1) if c.ndim >= 2 else c.reshape(1, -1) for c in chunks],
+                axis=-1,
+            )
+            out["chunk_shape"] = list(joined.shape)
+            out["chunk_abs_max"] = float(np.max(np.abs(joined)))
+            out["chunk_abs_mean"] = float(np.mean(np.abs(joined)))
+            out["first_action"] = joined[0].tolist()
+        except Exception as exc:  # noqa: BLE001
+            out["join_error"] = str(exc)
+    return out
+
+
+def _obs_summary(obs: dict[str, Any]) -> dict[str, Any]:
+    summary: dict[str, Any] = {
+        "keys": sorted(list(obs.keys())),
+        "task": obs.get("task"),
+        "reset": bool(obs.get("reset", False)),
+        "robo_name": obs.get("robo_name"),
+    }
+    state = obs.get("observation.state")
+    if isinstance(state, np.ndarray):
+        summary["state"] = _to_list(state)
+        summary["state_abs_max"] = float(np.max(np.abs(state.astype(np.float32))))
+    images: dict[str, Any] = {}
+    for key, value in obs.items():
+        if "image" in key.lower() or key.startswith("observation.images"):
+            info = _image_summary(value)
+            if info is not None:
+                images[key] = info
+    if images:
+        summary["images"] = images
+    return summary
+
+
+class ServerInferRecorder:
+    """服务端每步推理落盘 JSONL，用于排查动作过小/观测异常。"""
+
+    def __init__(self, log_dir: Path | None = None) -> None:
+        self.log_dir = Path(log_dir) if log_dir is not None else _DEFAULT_SERVER_LOG_DIR
+        self.log_dir.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        self.jsonl_path = self.log_dir / f"server_infer_{stamp}.jsonl"
+        self.step = 0
+        self._fp = self.jsonl_path.open("a", encoding="utf-8")
+        logger.info("Server infer log -> %s", self.jsonl_path)
+
+    def close(self) -> None:
+        try:
+            self._fp.close()
+        except Exception:  # noqa: BLE001
+            pass
+
+    def write(self, record: dict[str, Any]) -> None:
+        self._fp.write(json.dumps(record, ensure_ascii=False) + "\n")
+        self._fp.flush()
+
+    def log_step(
+        self,
+        *,
+        remote: str,
+        obs: dict[str, Any],
+        action: dict[str, Any],
+        infer_ms: float,
+        error: str | None = None,
+    ) -> dict[str, Any]:
+        self.step += 1
+        action_info = _action_summary(action) if error is None else {}
+        record = {
+            "type": "infer",
+            "step": self.step,
+            "ts_utc": datetime.now(timezone.utc).isoformat(),
+            "remote": remote,
+            "infer_ms": infer_ms,
+            "obs": _obs_summary(obs),
+            "action": action_info,
+            "error": error,
+        }
+        self.write(record)
+        # 终端一行摘要，方便当场看幅度
+        abs_max = action_info.get("chunk_abs_max")
+        logger.info(
+            "[infer #%d] %.1fms  state_abs_max=%s  action_abs_max=%s  task=%r",
+            self.step,
+            infer_ms,
+            (record["obs"].get("state_abs_max")),
+            abs_max,
+            record["obs"].get("task"),
+        )
+        if isinstance(abs_max, (int, float)) and abs_max < 0.03:
+            logger.warning(
+                "[infer #%d] 动作幅度很小 (abs_max=%.5f rad)。"
+                "若对应 ADC|Δ|<20，STM32 会死区不动作。",
+                self.step,
+                float(abs_max),
+            )
+        return record
 
 
 def _snapshot_obs_for_log(obs: dict) -> dict:
@@ -63,20 +215,39 @@ class WebsocketPolicyServer:
             compression=None,
             max_size=None,
             process_request=_health_check,
+            # AutoDL 反代 + 首次冷启动推理可能 >30s；禁用服务端 ping，
+            # 避免 keepalive ping timeout 把还在推理的连接掐断。
+            ping_interval=None,
+            ping_timeout=None,
         ) as server:
             await server.serve_forever()
 
     async def _handler(self, websocket: _server.ServerConnection):
-        logger.info(f"Connection from {websocket.remote_address} opened")
+        remote = str(websocket.remote_address)
+        logger.info(f"Connection from {remote} opened")
         packer = Packer()
+        recorder = ServerInferRecorder(self._log_dir)
+        recorder.write(
+            {
+                "type": "session_open",
+                "ts_utc": datetime.now(timezone.utc).isoformat(),
+                "remote": remote,
+                "log_file": str(recorder.jsonl_path),
+            }
+        )
 
         await websocket.send(packer.pack(self._metadata))
 
         prev_total_time = None
-        while True:
-            try:
-                start_time = time.monotonic()
-                obs = unpackb(await websocket.recv())
+        loop = asyncio.get_running_loop()
+        try:
+            while True:
+                try:
+                    start_time = time.monotonic()
+                    obs = unpackb(await websocket.recv())
+                    # 推理前先摘要：policy.infer 会原地把 numpy 改成 torch
+                    obs_for_log = obs if isinstance(obs, dict) else {}
+                    obs_summary = _obs_summary(obs_for_log)
 
                 # 闭环任务：PC 每轮都会打过来，这里持续打印直到客户端不再请求
                 if obs.get("reset"):
