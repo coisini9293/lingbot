@@ -391,6 +391,11 @@ def main():
     if args.train.global_rank == 0:
         os.makedirs(args.train.save_checkpoint_path, exist_ok=True)
     reached_max_steps = False
+    early_stop_state = {
+        "best_loss": float("inf"),
+        "best_step": 0,
+        "steps_without_improve": 0,
+    }
     max_steps_driven = (args.train.max_steps is not None and
                         args.train.max_steps < args.train.train_steps * args.train.num_train_epochs)
     if max_steps_driven:
@@ -537,6 +542,52 @@ def main():
                 except Exception as e:
                     logger.info_rank0(f"⚠️ Failed to write loss.jsonl: {e}")
 
+                if (
+                    args.train.early_stop
+                    and global_step >= args.train.early_stop_warmup_steps
+                    and global_step % args.train.early_stop_check_interval == 0
+                ):
+                    improved = total_loss < (
+                        early_stop_state["best_loss"] - args.train.early_stop_min_delta
+                    )
+                    if improved:
+                        early_stop_state["best_loss"] = float(total_loss)
+                        early_stop_state["best_step"] = int(global_step)
+                        early_stop_state["steps_without_improve"] = 0
+                    else:
+                        early_stop_state["steps_without_improve"] += (
+                            args.train.early_stop_check_interval
+                        )
+                    early_path = os.path.join(
+                        args.train.save_checkpoint_path, "early_stop.json"
+                    )
+                    try:
+                        with open(early_path, "w", encoding="utf-8") as f:
+                            json.dump(
+                                {
+                                    "step": global_step,
+                                    "loss": total_loss,
+                                    **early_stop_state,
+                                    "patience": args.train.early_stop_patience,
+                                },
+                                f,
+                                ensure_ascii=False,
+                                indent=2,
+                            )
+                    except Exception as e:
+                        logger.info_rank0(f"⚠️ Failed to write early_stop.json: {e}")
+
+                    if (
+                        early_stop_state["steps_without_improve"]
+                        >= args.train.early_stop_patience
+                    ):
+                        logger.info_rank0(
+                            "Early stopping: no improvement for "
+                            f"{early_stop_state['steps_without_improve']} steps "
+                            f"(best_loss={early_stop_state['best_loss']:.4f} "
+                            f"at step {early_stop_state['best_step']})."
+                        )
+                        reached_max_steps = True
 
             if args.train.save_steps and global_step % args.train.save_steps == 0:
                 helper.empty_cache()

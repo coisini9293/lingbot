@@ -501,6 +501,26 @@ class TrainingArguments:
         default=None,
         metadata={"help": "Global max training steps. If None, train until all epochs are completed."},
     )
+    early_stop: bool = field(
+        default=False,
+        metadata={"help": "Stop when train loss stops improving for early_stop_patience steps."},
+    )
+    early_stop_patience: int = field(
+        default=400,
+        metadata={"help": "Steps without loss improvement before early stopping."},
+    )
+    early_stop_min_delta: float = field(
+        default=0.01,
+        metadata={"help": "Minimum loss decrease to count as improvement."},
+    )
+    early_stop_check_interval: int = field(
+        default=32,
+        metadata={"help": "Evaluate early-stop condition every N steps."},
+    )
+    early_stop_warmup_steps: int = field(
+        default=256,
+        metadata={"help": "Do not early-stop before this many steps."},
+    )
     freeze_vit: bool = field(
         default=False,
         metadata={"help": "Whether or not to freeze the vit parameters."},

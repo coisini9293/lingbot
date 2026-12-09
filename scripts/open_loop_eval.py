@@ -53,6 +53,30 @@ def _all_traj_ids(data_path: Path) -> list[int]:
     return list(range(n))
 
 
+def _latest_hf_ckpt(preset: str) -> Path | None:
+    """优先读 run_artifacts.json，否则选最大 global_step_*/hf_ckpt。"""
+    ckpt_root = LINGBOT_DIR / "output" / preset / "checkpoints"
+    artifacts = ckpt_root / "run_artifacts.json"
+    if artifacts.exists():
+        data = json.loads(artifacts.read_text(encoding="utf-8"))
+        hf = data.get("hf_ckpt")
+        if hf:
+            path = Path(hf)
+            if path.exists():
+                return path.resolve()
+    candidates: list[tuple[int, Path]] = []
+    if ckpt_root.exists():
+        for d in ckpt_root.glob("global_step_*/hf_ckpt"):
+            try:
+                step = int(d.parent.name.split("_")[-1])
+            except ValueError:
+                continue
+            candidates.append((step, d.resolve()))
+    if not candidates:
+        return None
+    return max(candidates, key=lambda x: x[0])[1]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="开环评估（Open-loop eval）")
     parser.add_argument("--preset", choices=["pot14", "data2"], default=None)
@@ -84,8 +108,14 @@ def main() -> None:
         args.save_plot_path = args.save_plot_path or str(
             project_root / "logs" / "open_loop_eval_data2"
         )
+        # 早停步数不固定，勿写死 2048；默认用最新 hf_ckpt
         if args.model_path.endswith("pot14/checkpoints/global_step_1024/hf_ckpt"):
-            args.model_path = "output/data2/checkpoints/global_step_2048/hf_ckpt"
+            latest = _latest_hf_ckpt("data2")
+            if latest is None:
+                raise FileNotFoundError(
+                    "找不到 data2 的 hf_ckpt，请先训练或用 --model-path 指定"
+                )
+            args.model_path = str(latest)
     elif args.preset == "pot14":
         args.robo_name = args.robo_name or "pot14"
         args.norm_path = args.norm_path or str(POT14_NORM_STATS_FILE)

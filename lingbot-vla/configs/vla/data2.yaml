@@ -1,5 +1,7 @@
 # data_2 自采数据微调（右臂7 + 手4 + 三路相机）
-# 数据来自 scripts/convert_data2_to_lerobot.py
+# 原始 1920x1080 拼接 MP4 在 convert 时裁成 top/left/right 三路，再映射为:
+#   camera_top / camera_wrist_left / camera_wrist_right
+# 语言指令统一为「拿水杯」（convert --task-label）
 
 model:
   model_path: ../models/pretrained/lingbot-vla-4b
@@ -41,9 +43,15 @@ train:
   lr_decay_style: constant
   micro_batch_size: 2
   gradient_accumulation_steps: 16
-  # 只在结束时存一份；导出 HF 时会删掉 DCP，避免双份占盘
-  max_steps: 2048
+  max_steps: 4096
+  early_stop: true
+  early_stop_patience: 480
+  early_stop_min_delta: 0.01
+  early_stop_check_interval: 32
+  early_stop_warmup_steps: 512
   ckpt_manager: dcp
+  # 不存中间 checkpoint（省盘）：仅在 max_steps 或 early_stop 结束时存 1 份
+  # 流程：写 DCP → 导出 hf_ckpt → 删除 DCP model/（约只留 ~16GB HF）
   save_steps: 0
   save_epochs: 0
   max_checkpoints_to_keep: 1

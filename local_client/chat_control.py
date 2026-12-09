@@ -154,7 +154,7 @@ def main() -> int:
         return 1
 
     cfg = load_config(args.config)
-    default_task = str(cfg["control"].get("task", "完成任务：free_motion"))
+    default_task = str(cfg["control"].get("task", "完成任务：拿水杯"))
     task_prefix = str(cfg["control"].get("task_prefix", "完成任务："))
     force_task = cfg["control"].get("force_task")
     if force_task is not None:

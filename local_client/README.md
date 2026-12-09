@@ -28,7 +28,7 @@ AutoDL 上的 deploy.py（只推理，没有串口）
 conda activate lingbotvla
 cd /root/autodl-tmp
 python scripts/deploy.py \
-  --model-path lingbot-vla/output/data2/checkpoints/global_step_2048/hf_ckpt \
+  --model-path lingbot-vla/output/data2/checkpoints/global_step_1284/hf_ckpt \
   --port 6006
 ```
 
@@ -90,7 +90,7 @@ python web_app.py --config config.yaml
 | 项 | 设定 |
 |----|------|
 | `robo_name` | `data2` → `configs/robot_configs/data2.yaml` + `data2_right_arm_hand` norm |
-| 任务 | 默认 `force_task: 完成任务：free_motion`（与训练集一致） |
+| 任务 | 默认 `force_task: 完成任务：拿水杯`（与训练集一致） |
 | 画面 | 拼接图裁剪 `top_ratio=0.5`，`mid_x=0.5` 时与训练一样用 `w//2` |
 | state | 11 维 relative_rad；`state_source: auto` 优先读板子 `STATE?`，否则用上一目标/标定零位 |
 | action | 绝对角 → 右臂写 14 路 `FWD`（左臂钉在 baseline）+ 手 `ACT,HAND` |
@@ -110,7 +110,7 @@ python web_app.py --config config.yaml
 1. 点 **开启摄像头**，允许浏览器使用摄像头  
 2. 分区尽量保持 **0.50 / 0.50**（与训练裁剪一致）  
 3. 看右上角状态灯：本地服务应亮；AutoDL 推理连上后亮  
-4. 输入任意指令发送（实际固定发 `完成任务：free_motion`）  
+4. 输入任意指令发送（实际固定发 `完成任务：拿水杯`）  
 5. 系统会 **多轮闭环**：每轮抓图 → AutoDL → 执行；看本机日志 `state_origin=`  
 6. AutoDL 终端应持续出现 `[TASK] round=k/...`  
 7. 出问题立刻点 **急停 ESTOP**
@@ -119,7 +119,7 @@ python web_app.py --config config.yaml
 
 ```yaml
 control:
-  force_task: "完成任务：free_motion"
+  force_task: "完成任务：拿水杯"
   state_source: "auto"   # auto | serial | tracked | zero
   max_rounds: 30
   max_task_sec: 180

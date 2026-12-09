@@ -57,7 +57,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="部署训练好的 Lingbot VLA 模型（离线）")
     parser.add_argument(
         "--model-path",
-        default="output/data2/checkpoints/global_step_2048/hf_ckpt",
+        default="output/data2/checkpoints/global_step_1284/hf_ckpt",
         help="训练产出的 hf_ckpt 路径（绝对路径，或相对 autodl-tmp/ / lingbot-vla/）",
     )
     parser.add_argument(

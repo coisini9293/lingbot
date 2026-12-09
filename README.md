@@ -31,18 +31,20 @@ conda activate lingbotvla
 cd /root/autodl-tmp
 
 python scripts/eval_data2_data_quality.py          # 每 episode 一张轨迹图
+python scripts/filter_data2_episodes.py            # 生成低质量剔除名单
 python scripts/convert_data2_to_lerobot.py --dry-run
-python scripts/convert_data2_to_lerobot.py --overwrite
+python scripts/convert_data2_to_lerobot.py --overwrite --task-label 拿水杯
 python scripts/compute_norm.py --preset data2
 python scripts/train.py --preset data2 --gpu 0
+# data2 默认 max_steps=4096 + early_stop，不存中间 ckpt（见 configs/vla/data2.yaml）
 
 # 开环评估：默认评估全部轨迹，每条实验各出一张图 + metrics.json
 python scripts/open_loop_eval.py --preset data2 \
-  --model-path lingbot-vla/output/data2/checkpoints/global_step_2048/hf_ckpt
+  --model-path lingbot-vla/output/data2/checkpoints/global_step_1284/hf_ckpt
 # 如只需部分轨迹: --traj-ids 0 1 2
 ```
 
-> **当前最终权重**：`lingbot-vla/output/data2/checkpoints/global_step_2048/hf_ckpt/`  
+> **当前最终权重**：`lingbot-vla/output/data2/checkpoints/global_step_1284/hf_ckpt/`  
 > **部署（网页控制）**：见下方「部署到真机」与 **[local_client/README.md](local_client/README.md)**
 
 说明文档：[docs/data2_dataset_finetune.md](docs/data2_dataset_finetune.md)
@@ -65,14 +67,16 @@ python scripts/open_loop_eval.py --preset data2 \
 conda activate lingbotvla
 cd /root/autodl-tmp
 python scripts/deploy.py \
-  --model-path lingbot-vla/output/data2/checkpoints/global_step_2048/hf_ckpt \
+  --model-path lingbot-vla/output/data2/checkpoints/global_step_1284/hf_ckpt \
   --port 6006 \
+  --use-length 50 \
   --num-denoising-step 50
 ```
 
 | 参数 | 说明 |
 |------|------|
 | `--port` | 默认 `6006`，与 AutoDL 自定义服务映射一致 |
+| `--use-length` | 推理时使用的动作序列长度，默认见脚本；当前推荐 `50` |
 | `--num-denoising-step` | Flow Matching 去噪步数，默认 `10`；当前推荐 `50` |
 | 健康检查 | `http://127.0.0.1:6006/healthz` → `OK` |
 | 推理日志 | 默认写入 `logs/deploy_runs/<时间戳>/`（观测图、state、动作、终端） |
@@ -211,7 +215,7 @@ conda activate lingbotvla
 cd /root/autodl-tmp
 # 推荐：动作 50 步 + 去噪 10（实时更快）
 python scripts/deploy.py \
-  --model-path lingbot-vla/output/data2/checkpoints/global_step_2048/hf_ckpt \
+  --model-path lingbot-vla/output/data2/checkpoints/global_step_1284/hf_ckpt \
   --port 6006 \
   --use-length 50 \
   --num-denoising-step 50

@@ -23,7 +23,7 @@ from local_paths import LINGBOT_DIR, PROJECT_ROOT
 
 DEFAULT_REPO = "coisini9293/lingbot_data2"
 DEFAULT_CKPT = (
-    LINGBOT_DIR / "output/data2/checkpoints/global_step_2048/hf_ckpt"
+    LINGBOT_DIR / "output/data2/checkpoints/global_step_1284/hf_ckpt"
 )
 DEFAULT_NORM = LINGBOT_DIR / "assets/norm_stats/data2_right_arm_hand.json"
 DEFAULT_ROBOT = LINGBOT_DIR / "configs/robot_configs/data2.yaml"
@@ -81,9 +81,10 @@ def main() -> None:
         if not p.exists():
             raise FileNotFoundError(f"缺少 {name}: {p}")
 
-    # 上传走官方 Hub；镜像端点常只能下载
-    os.environ.pop("HF_ENDPOINT", None)
-    os.environ.pop("HUGGINGFACE_HUB_ENDPOINT", None)
+    # AutoDL 常无法直连 huggingface.co；默认走镜像（可用环境变量覆盖）
+    os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
+    os.environ.setdefault("HUGGINGFACE_HUB_ENDPOINT", os.environ["HF_ENDPOINT"])
+    print(f"HF endpoint: {os.environ['HF_ENDPOINT']}")
 
     _ensure_login(args.token)
     api = HfApi()

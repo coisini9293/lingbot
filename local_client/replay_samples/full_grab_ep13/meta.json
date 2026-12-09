@@ -1,0 +1,40 @@
+{
+  "name": "full_grab_ep13",
+  "format": "open_loop_actions_v1",
+  "actions_file": "actions.npy",
+  "shape": [
+    1203,
+    11
+  ],
+  "dtype": "float32",
+  "action_dim": 11,
+  "action_names": [
+    "joint_1.pos",
+    "joint_2.pos",
+    "joint_3.pos",
+    "joint_4.pos",
+    "joint_5.pos",
+    "joint_6.pos",
+    "joint_7.pos",
+    "hand_1.pos",
+    "hand_2.pos",
+    "hand_3.pos",
+    "hand_4.pos"
+  ],
+  "fps": 30.0,
+  "n_frames": 1203,
+  "task": "完成任务：拿水杯",
+  "traj_id": 4,
+  "raw_episode": 13,
+  "dataset": "/root/autodl-tmp/data/processed/data2_right_arm_hand",
+  "source": "processed_parquet_action",
+  "note": "actions = LeRobot 'action' column (next-state relative_rad), right arm 7 + hand 4; same space as policy / convert_data2_to_lerobot",
+  "conversion": {
+    "out_frames": 1203,
+    "arm_rows": 1965,
+    "palm_rows": 500,
+    "video_path": "/root/autodl-tmp/data/raw/data_2/video/13.mp4",
+    "side_used": "right",
+    "task_text": "完成任务：拿水杯"
+  }
+}

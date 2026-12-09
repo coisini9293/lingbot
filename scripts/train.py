@@ -50,6 +50,13 @@ def main() -> None:
     parser.add_argument("--output-dir", default=None)
     parser.add_argument("--max-steps", type=int, default=None)
     parser.add_argument("--save-steps", type=int, default=None)
+    parser.add_argument(
+        "--early-stop",
+        choices=["true", "false"],
+        default=None,
+        help="训练 loss 长期不下降则提前停止",
+    )
+    parser.add_argument("--early-stop-patience", type=int, default=None)
     parser.add_argument("--micro-batch-size", type=int, default=None)
     parser.add_argument("--grad-accum", type=int, default=None)
     parser.add_argument("--num-workers", type=int, default=None)
@@ -140,6 +147,18 @@ def main() -> None:
     print(f"数据路径:   {data_path}")
     print(f"归一化统计: {norm_stats}")
     print(f"输出目录:   {output_dir}")
+    if args.preset == "data2":
+        ckpt_root = LINGBOT_DIR / output_dir / "checkpoints"
+        print(
+            "checkpoint: save_steps=0（无中间 ckpt），训练结束/早停时仅保留 1 份 global_step_*/hf_ckpt"
+        )
+        if ckpt_root.exists():
+            old = sorted(ckpt_root.glob("global_step_*"))
+            if old:
+                print(
+                    f"提示: 已有 {len(old)} 个旧 checkpoint 目录，磁盘紧张可先删:\n"
+                    f"  rm -rf {ckpt_root}/global_step_*"
+                )
     workers_hint = args.num_workers if args.num_workers is not None else recommended_num_workers()
     print(
         f"数据加载建议: num_workers≈{workers_hint}（CPU 并行解码），"
@@ -167,6 +186,8 @@ def main() -> None:
         ("--data.prefetch_factor", args.prefetch_factor),
         ("--data.video_backend", args.video_backend),
         ("--train.use_compile", args.use_compile),
+        ("--train.early_stop", args.early_stop),
+        ("--train.early_stop_patience", args.early_stop_patience),
     ]
     for flag, value in optional_flags:
         if value is not None:

@@ -198,10 +198,10 @@
 
     <section class="card chat">
       <h2>对话指令</h2>
-      <p class="hint">输入任意话都会按训练标签 <code>完成任务：free_motion</code> 发给模型（可在 config 关 force_task）。闭环多轮：抓图→推理→执行；分区请保持约 0.5/0.5 与训练一致。急停可随时结束。</p>
+      <p class="hint">输入任意话都会按训练标签 <code>完成任务：拿水杯</code> 发给模型（可在 config 关 force_task）。闭环多轮：抓图→推理→执行；分区请保持约 0.5/0.5 与训练一致。急停可随时结束。</p>
       <div id="log"></div>
       <div class="composer">
-        <input id="cmd" type="text" placeholder="例如：开始 / free_motion（实际固定发训练任务）" autocomplete="off" />
+        <input id="cmd" type="text" placeholder="例如：开始 / 拿水杯（实际固定发训练任务）" autocomplete="off" />
         <button type="button" id="btnSend">发送并执行任务</button>
       </div>
       <div class="row">

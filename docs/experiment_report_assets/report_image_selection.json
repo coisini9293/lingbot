@@ -1,0 +1,9 @@
+{
+  "camera_source_video": "/root/autodl-tmp/data/raw/data_2/video/1.mp4",
+  "camera_frame_index": 2235,
+  "top_ratio": 0.5,
+  "report_openloop_traj_ids": [8, 12, 17],
+  "openloop_selection_method": "visual_motion_and_overlap_on_kept_episodes_only",
+  "openloop_selection_note": "开环图 Action 0–4 为臂关节、常有大幅运动；Action 5–10 含手/末端，很多条示范里长时间为 0，看起来「全是平线」属数据本身（手在末尾才动），不是图画错。MSE 最低的 1/7/11 等已判定为低质量并剔除。训练将只用 filter 后保留的 14 条（见 data/raw/data_2/episode_filter.json）。",
+  "training_exclude_episodes": [1, 2, 4, 5, 7, 8, 11, 12, 15, 16, 20, 26, 27]
+}

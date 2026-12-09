@@ -130,7 +130,7 @@ class AppState:
         )
         ctrl = cfg.get("control", {}) or {}
         self.task_prefix = str(ctrl.get("task_prefix", "完成任务："))
-        self.default_task = str(ctrl.get("task", "完成任务：free_motion"))
+        self.default_task = str(ctrl.get("task", "完成任务：拿水杯"))
         force = ctrl.get("force_task")
         self.force_task = str(force).strip() if force else None
         self.hz = float(ctrl.get("hz", 20))

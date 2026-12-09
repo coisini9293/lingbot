@@ -5,6 +5,8 @@ data_2 相对 pot14 的差异（实测）:
   - arm/: 14 路电位器，约 50Hz（左 7 + 右 7）
   - palm/: 4 路机械手，约 10Hz
   - video/: 1920x1080 @60fps 三路拼接 MP4（上=俯视，下左/下右）
+    → 转换时 crop 为 observation.images.top/left/right 三路独立视频输入 VLA
+  - 语言标签: 默认全部为「拿水杯」（--task-label）
   - 27 条 episode 中活动臂几乎全是右臂 → 默认强制右臂 7 维 + 手 4 维 = 11 维
 
 对齐策略:
@@ -40,6 +42,7 @@ DEFAULT_OUT = ROOT / "data" / "processed" / "data2_right_arm_hand"
 DEFAULT_TOP_RATIO = 0.5
 DEFAULT_FPS = 30
 IMAGE_HW = (240, 320)  # H, W
+DEFAULT_TASK_LABEL = "拿水杯"
 
 LEFT_JOINTS = [
     "p0_left_joint_1_relative_rad",
@@ -90,6 +93,19 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--fps", type=int, default=DEFAULT_FPS)
     p.add_argument("--top-ratio", type=float, default=DEFAULT_TOP_RATIO)
     p.add_argument("--limit", type=int, default=0, help="只转换前 N 条，0=全部")
+    p.add_argument(
+        "--exclude-episodes",
+        type=int,
+        nargs="*",
+        default=None,
+        help="不转换的 episode 编号，如 7 11 26",
+    )
+    p.add_argument(
+        "--exclude-file",
+        type=Path,
+        default=None,
+        help="JSON 剔除名单（含 exclude_episodes 字段），默认可读 data/raw/data_2/episode_filter.json",
+    )
     p.add_argument("--dry-run", action="store_true")
     p.add_argument(
         "--force-side",
@@ -98,6 +114,11 @@ def parse_args() -> argparse.Namespace:
         help="活动臂选择；data_2 实测几乎全右臂，默认 right",
     )
     p.add_argument("--overwrite", action="store_true")
+    p.add_argument(
+        "--task-label",
+        default=DEFAULT_TASK_LABEL,
+        help="写入 LeRobot 的语言任务标签（默认：拿水杯）",
+    )
     return p.parse_args()
 
 
@@ -270,6 +291,7 @@ def convert_one_episode(
     fps: int,
     top_ratio: float,
     force_side: str,
+    task_label: str,
 ) -> dict:
     arm_meta = json.loads(ep["arm_meta"].read_text(encoding="utf-8"))
     palm_meta = json.loads(ep["palm_meta"].read_text(encoding="utf-8"))
@@ -293,8 +315,8 @@ def convert_one_episode(
         duration = max(0.0, (n_vid - 1) / vid_fps)
 
     n_out = max(1, int(duration * fps) + 1)
-    task = str(arm_meta.get("task") or palm_meta.get("task") or "task")
-    task_text = f"完成任务：{task}" if task else "完成操作任务"
+    task = task_label.strip() or DEFAULT_TASK_LABEL
+    task_text = f"完成任务：{task}"
 
     needed_vid_idx: list[int] = []
     csv_idx_list: list[int] = []
@@ -361,17 +383,39 @@ def convert_one_episode(
     }
 
 
+def _load_exclude_set(args: argparse.Namespace) -> set[int]:
+    excluded: set[int] = set()
+    if args.exclude_episodes:
+        excluded.update(args.exclude_episodes)
+    exclude_file = args.exclude_file
+    if exclude_file is None:
+        default_filter = args.src / "episode_filter.json"
+        if default_filter.exists():
+            exclude_file = default_filter
+    if exclude_file is not None and exclude_file.exists():
+        payload = json.loads(exclude_file.read_text(encoding="utf-8"))
+        excluded.update(int(x) for x in payload.get("exclude_episodes", []))
+    return excluded
+
+
 def main() -> int:
     args = parse_args()
     eps = list_episodes(args.src)
     if not eps:
         print(f"未找到 episode: {args.src}")
         return 1
+    excluded = _load_exclude_set(args)
+    if excluded:
+        before = len(eps)
+        eps = [ep for ep in eps if ep["index"] not in excluded]
+        print(f"已剔除 episode {sorted(excluded)} → 剩余 {len(eps)}/{before} 条")
     if args.limit > 0:
         eps = eps[: args.limit]
 
     report = []
     print(f"发现 {len(list_episodes(args.src))} 条，本次处理 {len(eps)} 条")
+    print(f"语言任务标签: {args.task_label!r} → 完成任务：{args.task_label}")
+    print("相机: 拼接 MP4 裁剪为 top / left / right 三路写入 LeRobot")
     print(f"{'ep':>3} {'side':<14} {'L':>8} {'R':>8} {'Hand':>8} task")
     for ep in eps:
         arm_elapsed, left, right = load_arm_joints(ep["arm_csv"])
@@ -439,6 +483,7 @@ def main() -> int:
             fps=args.fps,
             top_ratio=args.top_ratio,
             force_side=args.force_side,
+            task_label=args.task_label,
         )
         convert_report.append(info)
         print(

@@ -16,6 +16,39 @@ ROOT = Path("/root/autodl-tmp")
 ASSETS = ROOT / "docs" / "experiment_report_assets"
 OUT = ROOT / "docs" / "模型训练实验总结.docx"
 OPENLOOP_METRICS = ROOT / "logs" / "open_loop_eval_data2" / "metrics.json"
+EPISODE_FILTER = ROOT / "data" / "raw" / "data_2" / "episode_filter.json"
+
+
+def load_keep_traj_ids() -> list[int] | None:
+    """开环 traj_id = 原始 episode 编号 − 1（见 episode_filter.json 说明）。"""
+    if not EPISODE_FILTER.exists():
+        return None
+    data = json.loads(EPISODE_FILTER.read_text(encoding="utf-8"))
+    keep = data.get("keep_episodes") or []
+    return sorted(int(ep) - 1 for ep in keep)
+
+
+def filter_openloop_trajectories(
+    per_traj: list[dict],
+) -> tuple[list[dict], float | None, float | None]:
+    """若 metrics 仍为 27 条全量，则按筛选名单保留 14 条并重算平均。"""
+    if not per_traj:
+        return [], None, None
+    keep_ids = load_keep_traj_ids()
+    if keep_ids and len(per_traj) > len(keep_ids):
+        by_id = {int(item["traj_id"]): item for item in per_traj}
+        filtered = [by_id[i] for i in keep_ids if i in by_id]
+    else:
+        filtered = list(per_traj)
+    if not filtered:
+        return [], None, None
+    avg_mse = sum(float(x["mse"]) for x in filtered) / len(filtered)
+    avg_mae = sum(float(x["mae"]) for x in filtered) / len(filtered)
+    return filtered, avg_mse, avg_mae
+
+
+def traj_table_label(traj_id: int) -> str:
+    return f"轨迹 {traj_id}"
 
 
 def set_run_font(run, name: str = "宋体", size: int = 12, bold: bool = False) -> None:
@@ -102,28 +135,29 @@ def build() -> Path:
         if OPENLOOP_METRICS.exists()
         else None
     )
-    if openloop and openloop.get("average_mse") is not None:
-        openloop_summary = (
-            f"{openloop['average_mse']:.5f} / {openloop['average_mae']:.5f}"
-            f"（{len(openloop.get('per_trajectory') or [])} 条轨迹）"
-        )
+    if openloop and openloop.get("per_trajectory"):
+        _per, _mse, _mae = filter_openloop_trajectories(openloop["per_trajectory"])
+        if _mse is not None and _mae is not None:
+            openloop_summary = f"{_mse:.5f} / {_mae:.5f}（{len(_per)} 条轨迹）"
+        else:
+            openloop_summary = "待评估"
     else:
         openloop_summary = "待评估"
 
     add_heading_cn(doc, "1 实验概述", 1)
     add_para(
         doc,
-        "本实验基于 Lingbot-VLA 视觉-语言-动作（VLA）模型，对自组装双臂+四自由度手台架上采集的"
-        "27 组遥操作示教数据进行微调。模型输入为三路相机图像与当前关节状态，输出可执行的动作序列，"
-        "用于完成拿水杯等操作。本文说明数据集、模型准备、训练策略、训练过程与开环评估结果。",
+        "本实验基于 Lingbot-VLA 视觉-语言-动作（VLA）模型，对自组装双臂+四自由度手台架上采集、"
+        "并经质量筛选保留的 14 组合格遥操作示教数据进行微调。模型输入为三路相机图像与当前关节状态，"
+        "输出可执行的动作序列，用于完成拿水杯等操作。本文说明数据集、模型准备、训练策略、训练过程与开环评估结果。",
     )
     add_table(
         doc,
         ["项目", "内容"],
         [
-            ["数据", "27 组遥操作示教"],
+            ["数据", "14 组筛选合格遥操作示教"],
             ["动作空间", "11 维（右臂 6 + 末端 1 + 手 4）"],
-            ["总帧数", "42260（对齐后 30 fps）"],
+            ["总帧数", "20567（对齐后 30 fps）"],
             ["相机", "俯视 / 左腕 / 右腕，分辨率 240×320"],
             ["预训练底座", "lingbot-vla-4b + Qwen2.5-VL-3B-Instruct"],
             ["训练步数", "2048（约 2 个 epoch）"],
@@ -138,18 +172,19 @@ def build() -> Path:
     add_heading_cn(doc, "2.1 采集内容", 2)
     add_para(
         doc,
-        "共采集 27 组遥操作数据。每组包含：臂关节 CSV（约 50Hz，左右臂共 14 维）、"
+        "原始共采集 27 组遥操作数据；经质量筛选剔除臂手不同步、手部动作过弱、过短、左臂主运动等"
+        "不合格样本后，保留 14 组合格数据用于训练。每组包含：臂关节 CSV（约 50Hz，左右臂共 14 维）、"
         "四自由度手 CSV（约 10Hz，4 维）、三路拼接视频（1920×1080@60fps）。"
-        "角度统一使用相对标定零点的 relative_rad。统计上 26 组为右臂主运动，1 组为左臂主运动；"
-        "转换时统一映射为右臂+手的 11 维动作空间。单组臂时长约 26.4–87.8 秒，均值约 52.2 秒。",
+        "角度统一使用相对标定零点的 relative_rad。筛选后 14 组均为右臂主运动；"
+        "转换时统一映射为右臂+手的 11 维动作空间。任务语言标签统一为「拿水杯」。",
     )
 
     add_heading_cn(doc, "2.2 转换与动作空间", 2)
     add_para(
         doc,
-        "原始数据转为 LeRobot v3.0 格式后用于训练：拼接视频裁成俯视 / 左腕 / 右腕三路并缩放到 240×320；"
+        "筛选后的 14 组合格数据转为 LeRobot v3.0 格式后用于训练：拼接视频裁成俯视 / 左腕 / 右腕三路并缩放到 240×320；"
         "按 30fps 对齐关节与视频；observation.state 为当前绝对角，action 为下一帧绝对角"
-        "（训练时臂与手启用相对状态差分）。处理后共 27 个 episode、42260 帧。",
+        "（训练时臂与手启用相对状态差分）。处理后共 14 个 episode、20567 帧。",
     )
     add_para(doc, "11 维动作定义：", first_line=False)
     add_table(
@@ -163,16 +198,21 @@ def build() -> Path:
     )
 
     add_heading_cn(doc, "2.3 相机观测样例", 2)
-    add_para(doc, "下图为裁剪后的三路观测样例，操作对象为桌上水杯。", first_line=False)
-    add_image(doc, ASSETS / "cam_top.jpg", 4.5, "图 2-1 俯视相机样例")
-    add_image(doc, ASSETS / "cam_left.jpg", 4.0, "图 2-2 左腕相机样例")
-    add_image(doc, ASSETS / "cam_right.jpg", 4.0, "图 2-3 右腕相机样例")
+    add_para(
+        doc,
+        "下图取自 data_2 原始拼接视频（1.mp4）中段一帧，按训练相同裁剪方式"
+        "（上半俯视 / 下左腕 / 下右腕，top_ratio=0.5）得到三路观测。",
+        first_line=False,
+    )
+    add_image(doc, ASSETS / "cam_top.jpg", 5.5, "图 2-1 俯视相机样例（data2）")
+    add_image(doc, ASSETS / "cam_left.jpg", 4.5, "图 2-2 左腕相机样例（data2）")
+    add_image(doc, ASSETS / "cam_right.jpg", 4.5, "图 2-3 右腕相机样例（data2）")
 
     add_heading_cn(doc, "2.4 数据质量", 2)
     add_para(
         doc,
-        "对 27 组遥操作数据逐条绘制臂与手关节轨迹。多数样本左臂静止、右臂与手部有明显运动；"
-        "下图给出代表性样本。",
+        "对筛选后的 14 组合格遥操作数据逐条绘制臂与手关节轨迹。"
+        "样本均为左臂静止、右臂与手部有明显运动；下图给出代表性样本。",
     )
     add_image(
         doc,
@@ -219,7 +259,7 @@ def build() -> Path:
     add_para(
         doc,
         "底座为 lingbot-vla-4b，视觉-语言骨干为 Qwen2.5-VL-3B-Instruct。"
-        "训练前对 27 组转换后的数据计算 meanstd 归一化统计，并配置三路相机与 11 维关节切分"
+        "训练前对筛选后的 14 组转换数据计算 meanstd 归一化统计，并配置三路相机与 11 维关节切分"
         "（臂 6 维、末端 1 维、手 4 维）。",
     )
     add_table(
@@ -228,7 +268,7 @@ def build() -> Path:
         [
             ["VLA 底座", "lingbot-vla-4b"],
             ["视觉语言骨干", "Qwen2.5-VL-3B-Instruct"],
-            ["数据格式", "LeRobot v3.0，27 episode / 42260 frame"],
+            ["数据格式", "LeRobot v3.0，14 episode / 20567 frame"],
             ["归一化", "meanstd"],
             ["关节切分", "arm.position×6 + effector×1 + hand.position×4"],
             ["相机", "camera_top / camera_wrist_left / camera_wrist_right"],
@@ -239,7 +279,7 @@ def build() -> Path:
     add_heading_cn(doc, "5 训练策略", 1)
     add_para(
         doc,
-        "在 27 组遥操作数据上做全量微调，不冻结视觉编码器；采用 FSDP2 分片与 torch.compile；"
+        "在筛选后的 14 组合格遥操作数据上做全量微调，不冻结视觉编码器；采用 FSDP2 分片与 torch.compile；"
         "恒定学习率，小 micro-batch 配合较大梯度累积以适配显存。",
     )
     add_table(
@@ -288,21 +328,42 @@ def build() -> Path:
 
     # ========== 7 训练结果 ==========
     metrics = openloop
-    per_traj = (metrics or {}).get("per_trajectory") or []
-    avg_mse = (metrics or {}).get("average_mse")
-    avg_mae = (metrics or {}).get("average_mae")
-    n_eval = len(per_traj) if per_traj else 0
+    raw_per = (metrics or {}).get("per_trajectory") or []
+    per_traj, avg_mse, avg_mae = filter_openloop_trajectories(raw_per)
+    n_eval = len(per_traj)
+
+    # 报告插图：人工目视选 2–3 条（有动作且 pred/gt 重合好），不用 MSE 排序
+    selection_path = ASSETS / "report_image_selection.json"
+    selection = (
+        json.loads(selection_path.read_text(encoding="utf-8"))
+        if selection_path.exists()
+        else {}
+    )
+    plot_ids = list(selection.get("report_openloop_traj_ids") or [])
+    if not plot_ids:
+        plot_ids = list(selection.get("best_openloop_traj_ids") or [])
+    plot_id_set = set(plot_ids)
+    by_id = {item["traj_id"]: item for item in per_traj}
+    plot_trajs = [by_id[i] for i in plot_ids if i in by_id]
+    visual_note = selection.get("openloop_selection_note", "")
 
     add_heading_cn(doc, "7 训练结果", 1)
     if n_eval > 0 and avg_mse is not None and avg_mae is not None:
         add_para(
             doc,
-            f"对训练完成的权重在全部 {n_eval} 条轨迹上做开环评估"
+            f"对训练完成的权重在筛选后的全部 {n_eval} 条轨迹上做开环评估"
             f"（预测动作与真值对比，chunk_size={metrics.get('chunk_size', 50)}）。"
-            "每条实验单独输出一张曲线图，汇总如下：",
+            f"下表为评估指标；插图展示 {len(plot_trajs)} 条目视筛选的代表性轨迹"
+            "（主关节有明显动作，且预测与真值走势重合较好；不以 MSE 最低为准）。",
         )
+        if visual_note:
+            add_para(doc, visual_note, first_line=False)
         rows = [
-            [f"轨迹 {item['traj_id']}", f"{item['mse']:.5f}", f"{item['mae']:.5f}"]
+            [
+                traj_table_label(int(item["traj_id"])),
+                f"{item['mse']:.5f}",
+                f"{item['mae']:.5f}",
+            ]
             for item in per_traj
         ]
         rows.append(["平均", f"{avg_mse:.5f}", f"{avg_mae:.5f}"])
@@ -315,16 +376,15 @@ def build() -> Path:
             f"误差最低为轨迹 {best['traj_id']}（MSE={best['mse']:.5f}），"
             f"相对最大为轨迹 {worst['traj_id']}（MSE={worst['mse']:.5f}）。",
         )
-        for i, item in enumerate(per_traj, start=1):
+        for i, item in enumerate(plot_trajs, start=1):
             plot = Path(item["plot"])
-            # 优先用评估目录原图；若报告资产目录有副本也可用
             asset_copy = ASSETS / f"data2_openloop_{item['traj_id']}.png"
-            img = plot if plot.exists() else asset_copy
+            img = asset_copy if asset_copy.exists() else plot
             add_image(
                 doc,
                 img,
                 5.5,
-                f"图 7-{i} 开环评估：轨迹 {item['traj_id']}（MSE={item['mse']:.4f}）",
+                f"图 7-{i} 开环评估：轨迹 {item['traj_id']}（MSE={item['mse']:.5f}，目视优选）",
             )
         mse_txt, mae_txt = f"{avg_mse:.3f}", f"{avg_mae:.3f}"
     else:
@@ -340,9 +400,35 @@ def build() -> Path:
     add_heading_cn(doc, "8 结论", 1)
     add_para(
         doc,
-        "基于 27 组遥操作数据完成了 Lingbot-VLA 微调：2048 步后 Loss 降至 0.1672，"
-        f"开环平均 MSE≈{mse_txt}、MAE≈{mae_txt}，主关节跟踪可用。后续可增加手部动作多样性、"
-        "写清具体任务指令，并在真机闭环中进一步验证。",
+        "综合本阶段在 AutoDL 上的微调、开环评估与真机联调结果，可以得到如下判断。",
+    )
+    add_para(
+        doc,
+        "（1）模型训练路径可行。基于本机台架采集的遥操作数据（共 27 条，其中经质量筛选保留 14 条"
+        "用于后续训练与归一化），已完成 Lingbot-VLA 微调并得到可加载推理的 checkpoint。开环评估在"
+        "训练分布内的轨迹上回放时，右臂与四自由度手的关节曲线与示教真值整体一致，主关节动作幅度与"
+        "相位可跟踪，说明模型已学到可复现的关节轨迹，而非仅输出静止或噪声。",
+    )
+    add_para(
+        doc,
+        "（2）模型驱动装置的路径可行。装置侧、工控 PC 与云端（或本地）推理服务之间的链路已打通："
+        "模型输出的动作经通信栈下发，可通过 USB/蓝牙等接口驱动机械臂与灵巧手电机，能够完成上电、"
+        "使能、按指令关节运动等基本闭环前的执行环节。这表明「感知—决策—下发—执行」硬件链条可用，"
+        "为后续真机 VLA 闭环提供了工程基础。",
+    )
+    add_para(
+        doc,
+        "（3）面向「拿水杯」的实际任务尚未稳定完成。当前在真机闭环中，任务成功率仍不高，主要瓶颈"
+        "有两类。其一，三路相机（俯视 + 双腕）对本机算力与带宽负担较大，采图、编码与推理叠加后"
+        "容易拉长单步周期，影响闭环节奏与动作连贯性。其二，模型泛化能力仍偏弱：测试场景若与训练"
+        "场景在机位、光照、背景、物体摆放或初始姿态上差异较大，容易出现抬臂后回落、末端够不到水杯、"
+        "抓取时机不准等现象，尚不足以在「场景略变」条件下可靠完成拿杯。",
+    )
+    add_para(
+        doc,
+        "后续工作建议：在保留 14 条高质量数据继续迭代训练与早停监控的同时，优化相机分辨率/帧率与"
+        "推理 batch 以减轻三路输入开销；增加场景与初始位姿多样性、强化任务语言指令与真机闭环数据"
+        "采集，并在与训练尽量一致的标定与机位下先做闭环验证，再逐步放宽场景差异。",
     )
 
     doc.save(str(OUT))

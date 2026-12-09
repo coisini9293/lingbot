@@ -36,8 +36,8 @@ control:
   hz: 20
   use_length: 16
   task_prefix: "完成任务："
-  task: "完成任务：free_motion"   # 终端空回车时的默认任务
-  force_task: "完成任务：free_motion"  # 任意输入都固定成训练标签再发给模型
+  task: "完成任务：拿水杯"   # 终端空回车时的默认任务
+  force_task: "完成任务：拿水杯"  # 任意输入都固定成训练标签再发给模型
   state_source: "auto"               # auto=优先串口STATE?否则跟踪目标; serial|tracked|zero
   max_rounds: 30                 # 闭环最多推理轮数（每轮：拍图→推理→执行一小段）
   max_task_sec: 180              # 单任务最长秒数，超时自动结束
